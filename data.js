@@ -19,7 +19,7 @@ const PERSO = [
   ["P2","Pour une décision importante ?","Je compare des chiffres et des faits","Je liste avantages et inconvénients, puis je tranche","J'écoute mon ressenti après avoir réfléchi","Je suis mon instinct, je sais tout de suite"],
   ["P2","Dans un exposé, tu retiens ce qui est ?","Précis et sourcé","Clair et bien démontré","Illustré par une histoire","Ce qui m'a ému ou donné envie"],
   ["P2","Un collègue est en difficulté ?","Je cherche la cause du problème","Je propose une méthode pour le résoudre","Je commence par l'écouter","Je sens ce dont il a besoin et je l'encourage"],
-  ["P2","Ce qui te convainc dans une offre ?","Les résultats mesurés","Les références et l'expérience","La personne et sa vision","L'enthousiasme qui s'en dégage"],
+  ["P2","Quand on te propose un service ou un produit, qu'est-ce qui te convainc le plus ?","Les résultats mesurés","Une méthode claire et expliquée","La personne et sa vision","L'enthousiasme qui s'en dégage"],
   ["P3","En réunion ?","J'écoute et je parle si on me le demande","Je parle quand j'ai un point précis","Je donne mon avis assez facilement","Je prends souvent la parole en premier"],
   ["P3","Quand tu réussis quelque chose ?","Je le garde pour moi","J'en parle à mes proches","Je le partage volontiers","Je le fais savoir largement"],
   ["P3","Publier en ligne, ça te fait ?","Très mal à l'aise","Hésiter longtemps avant de publier","Un peu de stress, mais je le fais","Plaisir, j'aime être vu"],
