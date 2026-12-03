@@ -1,0 +1,228 @@
+const S = { answers: {}, i: -1, cache: {} };
+const app = document.getElementById("app");
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const hsl = (h, s, l) => `hsl(${Math.round(h) % 360},${s}%,${l}%)`;
+const plain = arr => arr.map(t => ({ t, v: t }));
+
+/* ---------- Calculs (règles du document) ---------- */
+function scores() {
+  const sc = { P1: 0, P2: 0, P3: 0, P4: 0, P5: 0, P6: 0 };
+  PERSO.forEach((p, n) => { const v = S.answers["B" + (n + 1)]; if (typeof v === "number") sc[p[0]] += v; });
+  return sc;
+}
+
+function tone(sc) {
+  const t = { "Expert": -sc.P2 - sc.P5, "Pédagogue": -sc.P2 + sc.P5, "Inspirant": sc.P2 + sc.P1, "Direct": sc.P3 - sc.P4 };
+  const bonus = sc.P3 >= 0 ? ["Direct", "Inspirant"] : ["Expert", "Pédagogue"];
+  const r = Object.entries(t).map(([k, v]) => [k, v + (bonus.includes(k) ? 0.1 : 0)]).sort((a, b) => b[1] - a[1]);
+  return { main: r[0][0], second: r[1][0] };
+}
+
+function palettes(sc) {
+  const hue = sc.P2 >= 3 ? 18 : sc.P2 <= -3 ? 215 : 35;
+  const sat = sc.P1 >= 3 ? 72 : sc.P1 <= -3 ? 28 : 48;
+  const bgSat = sc.P5 >= 3 ? 55 : 15, bgL = sc.P5 >= 3 ? 92 : 97;
+  const mk = h => {
+    const acc = sc.P6 >= 3 ? (h + 180) % 360 : sc.P6 <= -3 ? h : (h + 30) % 360;
+    return [hsl(h, bgSat, bgL), hsl(h, sat, sc.P3 >= 3 ? 30 : 42), hsl(h, Math.max(sat - 15, 10), 72),
+            hsl(acc, sc.P6 >= 3 ? 85 : sat, sc.P6 <= -3 ? 65 : 50), hsl(h, 25, sc.P3 >= 3 ? 10 : 22)];
+  };
+  return [mk(hue), mk(hue + 25), mk(hue + 335), mk(hue + 180)];
+}
+
+function fontIndex(sc) {
+  const aud = sc.P6 > 0, formal = sc.P5 <= 0;
+  return aud ? (formal ? 2 : 3) : (formal ? 0 : 1);
+}
+
+
+function plateformes(a) {
+  const invest = a.C8 && a.C8 !== "Gratuit uniquement";
+  const crea = a.A4 === "Création et design" || a.A4 === "Culture et médias";
+  const codeur = a.C7 === "Je sais coder (HTML, CSS, JS)";
+  let r;
+  if (invest) r = ["Template Framer", "Template Wix"];
+  else r = crea ? ["Behance (portfolio gratuit)", "Compte Instagram dédié à ton travail"] : ["LinkedIn : section « En vedette » soignée", "Compte Instagram ou Behance selon ton contenu"];
+  if (codeur) r.push("GitHub Pages (gratuit, pour ton code)");
+  return r;
+}
+
+/* ---------- Étapes du parcours ---------- */
+function steps() {
+  const a = S.answers, L = [];
+  const add = o => L.push(o);
+
+  add({ id: "A1", part: "A", type: "single", q: "Quel est ton objectif principal ?", opts: plain(["Trouver un emploi", "Trouver des clients (freelance)", "Les deux", "Changer de métier"]) });
+  add({ id: "A2", part: "A", type: "single", q: "Quelle est ta situation ?", opts: plain(["Étudiant en fin d'études", "Diplômé depuis moins d'un an", "Diplômé depuis 1 à 3 ans", "En reconversion"]) });
+  const clients = a.A1 === "Trouver des clients (freelance)";
+  add({ id: "A3", part: "A", type: "single", q: "Qui veux-tu convaincre ?",
+        opts: plain(clients ? ["Particuliers", "TPE et indépendants", "PME", "Grandes entreprises"] : ["Grandes entreprises", "Startups et PME", "Cabinets et agences", "Je ne sais pas encore"]) });
+  add({ id: "A4", part: "A", type: "single", q: "Dans quel domaine ?", opts: plain(DOMAINES) });
+  add({ id: "A5", part: "A", type: "multi", max: 6, q: "Quels réseaux utilises-tu déjà ?", hint: "Plusieurs choix possibles", opts: plain(["LinkedIn", "Instagram", "TikTok", "X", "YouTube", "Aucun"]) });
+  add({ id: "A6", part: "A", type: "single", q: "Combien de temps par semaine pour ta visibilité ?", opts: plain(["Moins d'1 h", "1 à 2 h", "3 à 5 h", "Plus de 5 h"]) });
+  add({ id: "A7", part: "A", type: "single", q: "Quel format te vient le plus naturellement ?", opts: plain(["Écrire", "Parler face caméra", "Créer des visuels", "Je ne sais pas"]) });
+
+  PERSO.forEach((p, n) => {
+    const id = "B" + (n + 1);
+    if (!S.cache[id]) S.cache[id] = shuffle([{ t: p[2], v: -2 }, { t: p[3], v: -1 }, { t: p[4], v: 1 }, { t: p[5], v: 2 }]);
+    add({ id, part: "B", type: "single", q: p[1], opts: S.cache[id], count: `${n + 1}/24` });
+  });
+
+  add({ id: "C1", part: "C", type: "multi", max: 5, q: "Tes 5 compétences principales", hint: "Choisis jusqu'à 5", opts: plain(SKILLS[a.A4] || SKILLS["Autre"]) });
+  add({ id: "C2", part: "C", type: "multi", max: 3, q: "Tes 3 qualités humaines", hint: "Choisis jusqu'à 3", opts: plain(QUALITES) });
+  add({ id: "C3", part: "C", type: "multi", max: 3, q: "Tes 3 valeurs", hint: "Choisis jusqu'à 3", opts: plain(VALEURS) });
+  add({ id: "C4", part: "C", type: "single", q: "On te remercie surtout pour ?", opts: plain(["Ta fiabilité", "Tes idées", "Ton écoute", "Ton énergie"]) });
+  add({ id: "C5", part: "C", type: "single", q: "Ton expérience la plus marquante ?", opts: plain(["Stage ou alternance", "Projet d'études", "Projet personnel", "Mission ou job ponctuel"]) });
+  add({ id: "C7", part: "C", type: "single", q: "Ton niveau en numérique ?", hint: "Pour te conseiller une plateforme de portfolio ou de site", opts: plain(["Débutant : je n'ai jamais créé de site", "À l'aise avec des outils simples (Canva, Notion)", "Je sais utiliser un éditeur visuel (Webflow, Wix)", "Je sais coder (HTML, CSS, JS)"]) });
+  add({ id: "C8", part: "C", type: "single", q: "Ton budget pour ton site ?", opts: plain(["Gratuit uniquement", "Petit budget (quelques euros par mois)", "Je peux investir"]) });
+  add({ id: "C6", part: "C", type: "text", q: "Ton métier ou ton titre visé ?", hint: "Seule réponse libre, une ligne", placeholder: "Ex. : graphiste freelance" });
+
+  const sc = scores(), pal = palettes(sc);
+  add({ id: "D1", part: "D", type: "single", grid: true, thumb: true, q: "Quelle ambiance te ressemble ?", opts: plain(["Sobre et minimal", "Chaleureux et organique", "Vibrant et pop", "Premium et sombre"]) });
+  if (!S.cache.D2) S.cache.D2 = shuffle([0, 1, 2, 3]);
+  add({ id: "D2", part: "D", type: "single", q: "Quelle palette choisis-tu ?", opts: S.cache.D2.map(i => ({ t: "", v: i, html: `<div class="sw">${pal[i].map(c => `<span style="background:${c}"></span>`).join("")}</div>` })) });
+  if (!S.cache.D3) S.cache.D3 = shuffle([0, 1, 2, 3]);
+  add({ id: "D3", part: "D", type: "single", q: "Quelle typographie préfères-tu ?", opts: S.cache.D3.map(i => ({ t: "", v: i, html: `<div style="font-family:${FONT_OPTS[i].css};font-size:22px">Ton nom, ton métier</div><div class="small">${FONT_OPTS[i].t}</div>` })) });
+  add({ id: "D4", part: "D", type: "single", grid: true, thumb: true, q: "Quelle bannière ?", opts: plain(["Texte centré", "Photo et texte", "Motif graphique", "Minimaliste"]) });
+  add({ id: "D5", part: "D", type: "single", grid: true, thumb: true, q: "Quelle photo de profil ?", opts: plain(["Fond neutre studio", "Extérieur naturel", "Fond coloré", "En situation de travail"]) });
+  add({ id: "D6", part: "D", type: "single", grid: true, thumb: true, q: "Quelles formes ?", opts: plain(["Angles droits", "Arrondis", "Organiques", "Mélange"]) });
+  return L;
+}
+
+/* ---------- Rendu ---------- */
+function render() {
+  window.scrollTo(0, 0);
+  if (S.i < 0) return renderWelcome();
+  const list = steps();
+  if (S.i >= list.length) return renderResult();
+  const st = list[S.i], cur = S.answers[st.id];
+  const pct = Math.round((S.i / list.length) * 100);
+
+  let body = "";
+  if (st.type === "text") {
+    body = `<input type="text" id="free" maxlength="60" placeholder="${esc(st.placeholder)}" value="${esc(cur || "")}">
+            <button class="btn" id="next">Continuer</button>
+            <button class="btn ghost" id="skip">Passer</button>`;
+  } else {
+    body = `<div class="opts ${st.grid ? "grid" : ""}">` + st.opts.map((o, k) => {
+      const sel = st.type === "multi" ? (cur || []).includes(o.v) : cur === o.v;
+      return `<button class="opt ${sel ? "sel" : ""}" data-k="${k}">${st.thumb ? '<div class="ph"></div>' : ""}${o.html || esc(o.t)}</button>`;
+    }).join("") + `</div>`;
+    if (st.type === "multi") body += `<p class="small" style="margin-top:12px">${(cur || []).length}/${st.max} sélectionné(s)</p><button class="btn" id="next" ${(cur || []).length ? "" : "disabled"}>Continuer</button>`;
+  }
+
+  app.innerHTML = `
+    <div class="top"><button class="back" id="back">←</button><div class="bar"><i style="width:${pct}%"></i></div></div>
+    <span class="tag">${PARTS[st.part]}${st.count ? " · " + st.count : ""}</span>
+    <h2>${esc(st.q)}</h2>
+    ${st.hint ? `<p class="small">${esc(st.hint)}</p>` : ""}
+    ${body}`;
+
+  document.getElementById("back").onclick = () => { S.i--; render(); };
+
+  app.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    const o = st.opts[+b.dataset.k];
+    if (st.type === "multi") {
+      let arr = S.answers[st.id] || [];
+      if (arr.includes(o.v)) arr = arr.filter(x => x !== o.v);
+      else if (arr.length < st.max) arr = o.v === "Aucun" ? ["Aucun"] : arr.filter(x => x !== "Aucun").concat(o.v);
+      S.answers[st.id] = arr; render();
+    } else {
+      S.answers[st.id] = o.v;
+      if (st.id === "A1") delete S.answers.A3;
+      setTimeout(() => { S.i++; render(); }, 160);
+    }
+  });
+  const next = document.getElementById("next");
+  if (next) next.onclick = () => { if (st.type === "text") S.answers[st.id] = document.getElementById("free").value.trim(); S.i++; render(); };
+  const skip = document.getElementById("skip");
+  if (skip) skip.onclick = () => { S.answers[st.id] = ""; S.i++; render(); };
+}
+
+function renderWelcome() {
+  app.innerHTML = `
+    <h1>Ton kit de personal branding</h1>
+    <p>Réponds à une quarantaine de questions (12 à 15 minutes). Tu obtiens ton ton de communication, ta palette, ta typographie et une bio prête à copier.</p>
+    <div class="card"><h3>Parcours</h3><p class="small" style="margin:0">A Cadrage → B Personnalité → C Compétences et valeurs → D Goûts visuels</p></div>
+    <button class="btn" id="go">Commencer</button>`;
+  document.getElementById("go").onclick = () => { S.i = 0; render(); };
+}
+
+function renderResult() {
+  const a = S.answers, sc = scores(), t = tone(sc), pal = palettes(sc);
+  const pIdx = a.D2 != null ? a.D2 : 0, p = pal[pIdx];
+  const fIdx = a.D3 != null ? a.D3 : fontIndex(sc), f = FONT_OPTS[fIdx];
+  const skills = (a.C1 || []).slice(0, 3);
+  const metier = a.C6 || "[ton métier]";
+  const clients = a.A1 === "Trouver des clients (freelance)" || a.A1 === "Les deux";
+  const cible = a.A3 && a.A3 !== "Je ne sais pas encore" ? a.A3.toLowerCase() : "[ta cible]";
+  const comp = skills.length ? skills.join(", ") : "[tes compétences]";
+  const quals = (a.C2 || []).map(q => q.toLowerCase()).join(", ");
+
+  const positionnement = clients
+    ? `${metier}. J'aide ${cible} grâce à ${comp}.${quals ? " Mes atouts : " + quals + "." : ""}`
+    : `${metier} en recherche d'opportunités (${cible}). Mes compétences : ${comp}.${quals ? " Mes atouts : " + quals + "." : ""}`;
+  const titreLI = `${metier}${skills.length ? " | " + skills.join(" · ") : ""}`;
+
+  const rythme = { "Moins d'1 h": "1 post toutes les 2 semaines", "1 à 2 h": "1 post par semaine", "3 à 5 h": "2 posts par semaine", "Plus de 5 h": "3 posts par semaine + temps d'échange" }[a.A6] || "1 post par semaine";
+  const reseaux = new Set(["LinkedIn"]);
+  if (["Création et design", "Culture et médias"].includes(a.A4) || a.A3 === "Particuliers") reseaux.add("Instagram");
+  if (a.A7 === "Parler face caméra") { reseaux.add("TikTok"); reseaux.add("YouTube"); }
+  const format = { "Écrire": "Posts texte et carrousels", "Parler face caméra": "Courtes vidéos", "Créer des visuels": "Visuels et carrousels", "Je ne sais pas": "Alterner texte et visuels pour tester" }[a.A7];
+
+  const axes = Object.entries(AXES).map(([k, [l, r]]) => `
+    <div class="axis"><div class="lbl"><span>${l}</span><span>${r}</span></div>
+    <div class="track"><span class="dot" style="left:${((sc[k] + 8) / 16) * 100}%"></span></div></div>`).join("");
+
+  app.innerHTML = `
+    <span class="tag">Résultat</span>
+    <h1>Ton kit de marque</h1>
+
+    <div class="card"><h3>Ton profil</h3>${axes}</div>
+
+    <div class="card"><h3>Ton de communication</h3>
+      <p class="big">${t.main}</p><p>${TONES[t.main]}</p>
+      <p class="small">Nuance : ${t.second}</p></div>
+
+    <div class="card"><h3>Palette</h3>
+      <div class="sw" style="height:48px">${p.map(c => `<span style="background:${c}"></span>`).join("")}</div>
+      <p class="small" style="margin-top:8px">Fond · principale · secondaire · accent · texte</p></div>
+
+    <div class="card"><h3>Typographie</h3>
+      <div style="font-family:${f.css};font-size:26px;margin-bottom:6px">Ton nom, ton métier</div>
+      <p class="small">Titres : ${f.names}. Texte : Inter ou Open Sans.</p></div>
+
+    <div class="card"><h3>Positionnement (brouillon)</h3><p id="pos">${esc(positionnement)}</p>
+      <button class="btn ghost" data-copy="pos">Copier</button></div>
+
+    <div class="card"><h3>Titre LinkedIn</h3><p id="tit">${esc(titreLI)}</p>
+      <button class="btn ghost" data-copy="tit">Copier</button></div>
+
+    <div class="card"><h3>Contenu</h3>
+      <div class="kit-line"><b>Thèmes</b> : ${esc((a.C1 || []).slice(0, 3).join(", ") || "à définir")}</div>
+      <div class="kit-line"><b>Rythme</b> : ${rythme}</div>
+      <div class="kit-line"><b>Format</b> : ${format}</div>
+      <div class="kit-line"><b>Réseaux</b> : ${[...reseaux].join(", ")}</div></div>
+
+    <div class="card"><h3>Plateforme pour ton portfolio</h3>
+      ${plateformes(a).map(x => `<div class="kit-line">${esc(x)}</div>`).join("")}
+      <p class="small" style="margin-top:8px">Selon ton budget, ton domaine et ton niveau.</p></div>
+
+    <div class="card"><h3>Étape suivante</h3>
+      <p class="small">Maquette : modèles de bannière, conseils photo, mise en relation avec un graphiste partenaire.</p>
+      <button class="btn ghost" disabled>Voir les graphistes (bientôt)</button></div>
+
+    <button class="btn" id="redo">Recommencer</button>
+    <button class="btn ghost" id="back2">← Modifier mes réponses</button>`;
+
+  document.getElementById("redo").onclick = () => { S.answers = {}; S.cache = {}; S.i = -1; render(); };
+  document.getElementById("back2").onclick = () => { S.i = steps().length - 1; render(); };
+  app.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => {
+    const txt = document.getElementById(b.dataset.copy).textContent;
+    try { navigator.clipboard.writeText(txt); b.textContent = "Copié"; } catch (e) { b.textContent = "Copie impossible"; }
+  });
+}
+
+render();
