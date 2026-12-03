@@ -61,7 +61,7 @@ function steps() {
         opts: plain(clients ? ["Particuliers", "TPE et indépendants", "PME", "Grandes entreprises"] : ["Grandes entreprises", "Startups et PME", "Cabinets et agences", "Je ne sais pas encore"]) });
   add({ id: "A4", part: "A", type: "single", q: "Dans quel domaine ?", opts: plain(DOMAINES) });
   add({ id: "A5", part: "A", type: "multi", max: 6, q: "Quels réseaux utilises-tu déjà ?", hint: "Plusieurs choix possibles", opts: plain(["LinkedIn", "Instagram", "TikTok", "X", "YouTube", "Aucun"]) });
-  add({ id: "A6", part: "A", type: "single", q: "Combien de temps par semaine pour ta visibilité ?", opts: plain(["Moins d'1 h", "1 à 2 h", "3 à 5 h", "Plus de 5 h"]) });
+  add({ id: "A6", part: "A", type: "single", q: "Combien de temps peux-tu consacrer à développer ta visibilité ?", hint: "Par semaine", opts: plain(["Moins d'1 h", "1 à 2 h", "3 à 5 h", "Plus de 5 h"]) });
   add({ id: "A7", part: "A", type: "single", q: "Quel format te vient le plus naturellement ?", opts: plain(["Écrire", "Parler face caméra", "Créer des visuels", "Je ne sais pas"]) });
 
   PERSO.forEach((p, n) => {
