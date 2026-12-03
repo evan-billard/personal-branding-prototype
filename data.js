@@ -33,7 +33,7 @@ const PERSO = [
   ["P5", "Comment t'habilles-tu pour un premier rendez-vous pro ?", "Tenue formelle", "Soignée et classique", "Décontractée, mais propre", "Avec mon style perso, sans me forcer"],
   ["P5", "Quel type de post publierais-tu ?", "Sérieux et structuré", "Professionnel, mais accessible", "Conversationnel", "Léger, avec du second degré"],
   ["P6", "Quel logo choisirais-tu pour toi ?", "Sobre et intemporel", "Élégant et reconnaissable", "Original, un peu surprenant", "Qui ne ressemble à rien d'autre"],
-  ["P6", "Comment réagis-tu face à une méthode éprouvée ?", "Je la suis telle quelle", "Je l'adapte légèrement", "Je cherche une variante", "J'invente la mienne"],
+  ["P6", "Quand on te donne une méthode qui a déjà fait ses preuves, comment réagis-tu ?", "Je la suis telle quelle", "Je l'adapte légèrement", "Je cherche une variante", "J'invente la mienne"],
   ["P6", "Comment aimerais-tu qu'on te perçoive ?", "Comme quelqu'un de rassurant", "Comme quelqu'un de compétent", "Comme quelqu'un de singulier", "Comme quelqu'un de surprenant, d'avant-garde"],
   ["P6", "Quel est ton rapport aux tendances ?", "Je les ignore", "Je les observe de loin", "J'en adopte certaines", "J'essaie de les devancer"]
 ];
