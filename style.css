@@ -187,7 +187,6 @@ body[data-view="q"] #app { padding: 24px 20px 40px; }
 /* Message court */
 .toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); padding: 12px 18px; background: var(--ink); color: var(--light); border-radius: 12px; font-size: 14px; z-index: 20; animation: t .25s var(--ease); }
 @keyframes t { from { opacity: 0; transform: translate(-50%, 8px); } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* Compte : valeurs à droite des lignes, bouton déconnexion */
 .lrow .lval { margin-left: auto; margin-right: 6px; font-style: normal; font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
@@ -261,9 +260,6 @@ body[data-view="welcome"] #app { background-size: 100% 180%; animation: drift 9s
 input, select, textarea { transition: box-shadow .25s var(--ease), border-color .25s; }
 input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px var(--green); outline: none; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
-}
 
 /* Sortie d'écran avant la transition d'entrée */
 .screen.leaving > * { animation: none !important; transition: opacity .24s cubic-bezier(.4,0,.2,1), transform .24s cubic-bezier(.4,0,.2,1), filter .24s ease; pointer-events: none; }
@@ -297,3 +293,12 @@ html { scrollbar-gutter: stable; overflow-y: scroll; }
 .tab.bump svg { animation: tabpop .55s var(--spring); }
 .tab.bump span { animation: in-up .4s var(--ease); }
 @keyframes tabpop { 0% { transform: scale(.8); } 45% { transform: translateY(-4px) scale(1.18); } 100% { transform: none; } }
+
+/* Survols adoucis */
+.lrow { transition: background .3s var(--ease), padding .35s var(--ease); border-radius: 8px; }
+.lrow:hover { background: var(--green-3); padding-left: 8px; padding-right: 4px; }
+.lrow:hover span { text-decoration: none; }
+.link { transition: opacity .25s ease, text-underline-offset .3s var(--ease); }
+.link:hover { text-underline-offset: 7px; }
+.back { transition: transform .3s var(--spring), background .25s ease; }
+.back:hover { transform: translateX(-3px); }

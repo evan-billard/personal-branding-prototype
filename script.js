@@ -179,18 +179,18 @@ function updateNav(show) {
   const ti = TAB_IDX[S.view];
   NAV.classList.toggle("hidden", !show);
   if (ti !== undefined) NAV.style.setProperty("--t", ti);
-  NAV.querySelectorAll(".tab").forEach((b, k) => { const on = k === ti; if (on && !b.classList.contains("on")) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); } b.classList.toggle("on", on); });
+  NAV.querySelectorAll(".tab").forEach((b, k) =>  { const on = k === ti; if (on && !b.classList.contains("on")) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); } b.classList.toggle("on", on); });
 }
 
 let LEAVING = false;
 function go(view, extra) {
   const cur = app.querySelector(".screen");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!cur || reduce || LEAVING) { Object.assign(S, { view }, extra || {}); return render(); }
+  if (!cur || LEAVING) { Object.assign(S, { view }, extra || {}); return render(); }
   // Sortie de l'écran courant, puis entrée du suivant
   const back = (view === "q" && S.view === "q") ? (extra && extra.qi < S.qi) : (ORDER[view] < ORDER[S.view]);
   const tab = S.view in TAB_IDX && view in TAB_IDX;
   LEAVING = true;
+  if (NAV && view in TAB_IDX) { NAV.style.setProperty("--t", TAB_IDX[view]); NAV.querySelectorAll(".tab").forEach((b, k) => { const on = k === TAB_IDX[view]; if (on && !b.classList.contains("on")) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); } b.classList.toggle("on", on); }); }
   cur.classList.add("leaving", tab ? "to-tab" : back ? "to-back" : "to-fwd");
   setTimeout(() => { LEAVING = false; Object.assign(S, { view }, extra || {}); render(); }, 240);
 }
