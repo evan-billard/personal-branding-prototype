@@ -310,8 +310,7 @@ html { scrollbar-gutter: stable; overflow-y: scroll; }
 .screen > *, .qgrid > *, .opts > *, .box.list > *, .actions > *, .qcard { animation-fill-mode: backwards !important; }
 
 /* Accueil (maquette) */
-.screen { position: relative; }
-.home-hero { position: absolute; inset: -24px -20px auto; height: 520px; overflow: hidden; pointer-events: none; z-index: 0; }
+.home-hero { position: absolute; top: 0; left: 0; right: 0; height: 520px; contain: paint; overflow: hidden; pointer-events: none; z-index: 0; }
 .home-hero ~ * { position: relative; z-index: 1; }
 .blob { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .9; }
 .blob.g { width: 273px; height: 273px; left: -104px; top: -101px; background: var(--green); animation: blob-a 12s cubic-bezier(.45,0,.55,1) infinite alternate; }
