@@ -178,7 +178,8 @@ function render() {
 }
 const shell = (inner, withNav = true) => { app.innerHTML = `<div class="screen ${withNav ? "has-nav" : ""}">${inner}</div>${withNav ? nav() : ""}`; if (withNav) bindNav(); };
 const fullName = () => [S.user.prenom, S.user.nom].filter(Boolean).join(" ") || "Ton nom";
-const avatar = (size = "lg") => `<div class="avatar ${size}"><span>${esc(((S.user.prenom || "?")[0] + (S.user.nom || "")[0] || "").toUpperCase())}</span></div>`;
+const initials = () => ((S.user.prenom || "").charAt(0) + (S.user.nom || "").charAt(0)).toUpperCase();
+const avatar = (size = "lg") => `<div class="avatar ${size}">${initials() ? `<span>${esc(initials())}</span>` : ICON('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/>', size === "lg" ? 64 : 24)}</div>`;
 function age(d) { if (!d) return null; const b = new Date(d), n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return isNaN(a) ? null : a; }
 const frDate = d => { if (!d) return ""; const [y, m, j] = d.split("-"); return `${j}/${m}/${y}`; };
 
@@ -311,7 +312,7 @@ function bindBlocks() {
 function renderHome() {
   const cats = Object.keys(PARTS).map((c, i) => `<button class="pill ${i % 3 === 0 ? "pink" : "green"} ${catDone(c) ? "done" : ""}" data-start="${c}">${esc(PARTS[c])}${catDone(c) ? " ✓" : ""}</button>`).join("");
   shell(`
-    <div class="hero">${avatar()}<p class="hello">Bonjour <em>${esc(S.user.prenom || "")}</em></p></div>
+    <div class="hero">${avatar()}<p class="hello">Bonjour${S.user.prenom ? ` <em>${esc(S.user.prenom)}</em>` : ""}</p></div>
     ${profileBlock()}${toneBlock()}${positionBlock()}${portfolioBlock()}${cvBlock()}
     <h2 class="title">Questionnaires</h2>
     <div class="pills">${cats}</div>`);
