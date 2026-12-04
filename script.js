@@ -363,12 +363,19 @@ function bindBlocks() {
 
 /* ---------- Accueil ---------- */
 function renderHome() {
-  const cats = Object.keys(PARTS).map((c, i) => `<button class="pill ${i % 3 === 0 ? "pink" : "green"} ${catDone(c) ? "done" : ""}" data-start="${c}">${esc(PARTS[c])}${catDone(c) ? " ✓" : ""}</button>`).join("");
+  const doList = ["Garder un thème de couleur et de typo cohérent sur chaque plateforme et support.", "Montrer ton processus créatif.", "Faire vivre ton réseau en répondant aux commentaires et aux messages.", "Partager du vécu et des retours d'expérience."];
+  const dontList = ["Copier le ton ou les formats des autres.", "Chercher la viralité à tout prix.", "Poster de manière irrégulière et disparaître sans raison pendant plusieurs semaines.", "Jouer un personnage déconnecté du réel."];
+  const tips = (cls, icon, list) => `<section class="box tips ${cls}"><span class="badge">${ICON(icon, 26)}</span>${list.map(t => `<p>${t}</p>`).join("")}</section>`;
+  const allDone = Object.keys(PARTS).every(catDone);
   shell(`
-    <div class="hero">${avatar()}<p class="hello">Bonjour${S.user.prenom ? ` <em>${esc(S.user.prenom)}</em>` : ""}</p></div>
-    ${profileBlock()}${toneBlock()}${positionBlock()}${portfolioBlock()}${cvBlock()}
-    <h2 class="title">Questionnaires</h2>
-    <div class="pills">${cats}</div>`);
+    <div class="home-hero" aria-hidden="true"><i class="blob g"></i><i class="blob p"></i></div>
+    <h1 class="home-title">Apprends à créer ton Personal Branding</h1>
+    <button class="btn" id="startq">${allDone ? "Revoir mes questionnaires" : "Je réponds au questionnaire"}</button>
+    <h2 class="home-sub">Quelques conseils pour développer ton Personal Branding</h2>
+    ${tips("do", '<path d="M6 12.5l4 4 8-9"/>', doList)}
+    ${tips("dont", '<path d="M7 7l10 10M17 7L7 17"/>', dontList)}
+    ${profileBlock()}${toneBlock()}${positionBlock()}${portfolioBlock()}${cvBlock()}`);
+  document.getElementById("startq").onclick = () => go("quiz");
   bindBlocks();
 }
 
