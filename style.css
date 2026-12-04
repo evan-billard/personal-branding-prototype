@@ -302,3 +302,7 @@ html { scrollbar-gutter: stable; overflow-y: scroll; }
 .link:hover { text-underline-offset: 7px; }
 .back { transition: transform .3s var(--spring), background .25s ease; }
 .back:hover { transform: translateX(-3px); }
+/* Cartes questionnaires : même survol que les boutons */
+.qcard { box-shadow: 0 0 0 var(--ink); transition: transform .3s var(--spring), box-shadow .3s var(--ease); }
+.qcard:hover { transform: translateY(-3px); box-shadow: 0 4px 0 var(--ink); }
+.qcard:active { transform: translateY(1px) scale(.98); box-shadow: 0 0 0 var(--ink); }
