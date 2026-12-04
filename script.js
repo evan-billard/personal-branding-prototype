@@ -33,6 +33,12 @@ function palettes(sc) {
   return [mk(hue), mk(hue + 25), mk(hue + 335), mk(hue + 180)];
 }
 
+const FIXED_PALETTES = [
+  ["#F3FFEB", "#DDFD38", "#EBFE89", "#170111", "#170111"],
+  ["#FDE1F6", "#FCB3EA", "#FDCCF1", "#DDFD38", "#170111"],
+  ["#E5EEED", "#C7DBD9", "#F3FFEB", "#FCB3EA", "#170111"],
+  ["#170111", "#3a2433", "#FCB3EA", "#DDFD38", "#F3FFEB"]
+];
 function fontIndex(sc) {
   const aud = sc.P6 > 0, formal = sc.P5 <= 0;
   return aud ? (formal ? 2 : 3) : (formal ? 0 : 1);
@@ -90,7 +96,6 @@ function steps() {
   const clients = a.A1 === "Trouver des clients (freelance)";
   add({ id: "A3", part: "A", type: "single", q: "Qui veux-tu convaincre ?",
         opts: plain(clients ? ["Particuliers", "TPE et indépendants", "PME", "Grandes entreprises"] : ["Grandes entreprises", "Startups et PME", "Cabinets et agences", "Je ne sais pas encore"]) });
-  add({ id: "A4", part: "A", type: "single", q: "Dans quel domaine ?", opts: plain(DOMAINES) });
   add({ id: "A5", part: "A", type: "multi", max: 6, exclusive: ["Aucun"], q: "Quels réseaux utilises-tu déjà ?", hint: "Plusieurs choix possibles", opts: plain(["LinkedIn", "Instagram", "TikTok", "X", "YouTube", "Aucun"]) });
   add({ id: "A6", part: "A", type: "single", q: "Combien de temps peux-tu consacrer à développer ta visibilité ?", hint: "Par semaine", opts: plain(["Moins d'1 h", "1 à 2 h", "3 à 5 h", "Plus de 5 h"]) });
   add({ id: "A7", part: "A", type: "single", q: "Quel format te vient le plus naturellement ?", opts: plain(["Écrire", "Parler face caméra", "Créer des visuels", "Je ne sais pas"]) });
@@ -101,9 +106,9 @@ function steps() {
     add({ id, part: "B", type: "single", q: p[1], opts: S.cache[id] });
   });
 
+  add({ id: "A4", part: "C", type: "single", q: "Dans quel domaine ?", opts: plain(DOMAINES) });
   const sk = SKILLS[a.A4] || SKILLS["Autre"];
   add({ id: "C1", part: "C", type: "multi", max: sk.length, q: "Tes compétences principales", hint: "Choisis-en autant que tu veux : les 3 premières serviront pour ta bio",
-        lock: () => (a.A4 === undefined ? "Réponds d'abord au domaine dans « Cadrage »" : null),
         opts: plain(sk) });
   add({ id: "C2", part: "C", type: "multi", max: 3, q: "Tes 3 qualités humaines", hint: "Choisis jusqu'à 3", opts: plain(QUALITES) });
   add({ id: "C3", part: "C", type: "multi", max: 3, q: "Tes 3 valeurs", hint: "Choisis jusqu'à 3", opts: plain(VALEURS) });
@@ -113,11 +118,10 @@ function steps() {
   add({ id: "C8", part: "C", type: "single", q: "Ton budget pour ton site ?", opts: plain(["Gratuit uniquement", "Petit budget (quelques euros par mois)", "Je peux investir"]) });
   add({ id: "C6", part: "C", type: "text", q: "Ton métier ou ton titre visé ?", hint: "Seule réponse libre, une ligne", placeholder: "Ex. : graphiste freelance" });
 
-  const sc = scores(), pal = palettes(sc);
+  const pal = FIXED_PALETTES;
   add({ id: "D1", part: "D", type: "single", grid: true, thumb: true, q: "Quelle ambiance te ressemble ?", opts: plain(["Sobre et minimal", "Chaleureux et organique", "Vibrant et pop", "Premium et sombre"]).map((o, k) => ({ ...o, html: THUMBS.D1[k] + `<span class="cap">${esc(o.t)}</span>` })) });
   if (!S.cache.D2) S.cache.D2 = shuffle([0, 1, 2, 3]);
   add({ id: "D2", part: "D", type: "single", q: "Quelle palette choisis-tu ?",
-        lock: () => (PERSO.every((_, n) => a["B" + (n + 1)] !== undefined) ? null : "Termine d'abord « Personnalité »"),
         opts: S.cache.D2.map(i => ({ t: "", v: i, html: `<div class="sw">${pal[i].map(c => `<span style="background:${c}"></span>`).join("")}</div>` })) });
   if (!S.cache.D3) S.cache.D3 = shuffle([0, 1, 2, 3]);
   add({ id: "D3", part: "D", type: "single", q: "Quelle typographie préfères-tu ?", opts: S.cache.D3.map(i => ({ t: "", v: i, html: `<div style="font-family:${FONT_OPTS[i].css};font-size:22px">Ton nom, ton métier</div><div class="small">${FONT_OPTS[i].t}</div>` })) });
@@ -327,13 +331,11 @@ function renderQuiz() {
     return `<button class="qcard" data-start="${c}" style="--p:${Math.max(pct, 8)}%" aria-label="${esc(PARTS[c])}, ${done} sur ${total} questions">
       <span class="qname">${label}</span><span class="qcount">${done}/${total}</span></button>`;
   }).join("");
-  const pend = Object.keys(PARTS).flatMap(c => catStats(c).pending.map(s => `« ${PARTS[c]} » : 1 question se débloque quand « ${s.id === "C1" ? PARTS.A : PARTS.B} » est terminé.`));
   shell(`
     <div class="top-logo">${LOGO}</div>
     <h1 class="title underline">Questionnaires</h1>
     <p class="muted">Fais-les dans l'ordre que tu veux. La couleur monte à mesure que tu avances.</p>
-    <div class="qgrid">${cards}</div>
-    ${pend.length ? `<p class="muted small-note">${pend.map(esc).join("<br>")}</p>` : ""}`);
+    <div class="qgrid">${cards}</div>`);
   bindBlocks();
 }
 
@@ -348,8 +350,8 @@ function identityBlock() {
   </section>`;
 }
 function visualBlock() {
-  if (!catDone("D") || !catDone("B")) return `<section class="box"><h2>Identité visuelle</h2>${empty("Ta palette et ta typo apparaissent avec Goûts visuels.", catDone("B") ? "D" : "B")}</section>`;
-  const sc = scores(), pal = palettes(sc), p = pal[S.answers.D2 != null ? S.answers.D2 : 0];
+  if (!catDone("D")) return `<section class="box"><h2>Identité visuelle</h2>${empty("Ta palette et ta typo apparaissent avec Goûts visuels.", "D")}</section>`;
+  const sc = scores(), p = FIXED_PALETTES[S.answers.D2 != null ? S.answers.D2 : 0];
   const f = FONT_OPTS[S.answers.D3 != null ? S.answers.D3 : fontIndex(sc)];
   return `<section class="box"><h2>Identité visuelle</h2>
     <div class="sw big">${p.map(c => `<span style="background:${c}"></span>`).join("")}</div>
@@ -488,7 +490,7 @@ function renderQuestion(L) {
       S.answers[st.id] = o.v;
       if (changed && st.id === "A1") delete S.answers.A3;
       if (changed && st.id === "A4") delete S.answers.C1;
-      if (changed && st.id[0] === "B") delete S.answers.D2;
+      
       save();
       setTimeout(() => { if (S.view === "q" && S.cat === st.part && S.qi === idx) goNext(); }, 160);
     }
