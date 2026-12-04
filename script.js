@@ -166,10 +166,21 @@ const PLUS = ICON('<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"
 const INSTA = ICON('<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r=".7" fill="currentColor"/>', 22);
 const LOGO = '<img class="logo" src="assets/logo.svg" alt="Rhizome" width="124" height="25">';
 
-function nav() {
-  return `<nav class="tabbar">${TABS.map(([v, l, p]) => `<button class="tab ${S.view === v ? "on" : ""}" data-tab="${v}">${ICON(p)}<span>${l}</span></button>`).join("")}</nav>`;
+/* Barre d'onglets persistante : elle reste en place entre les écrans, la pastille glisse */
+let NAV = null;
+function updateNav(show) {
+  if (!NAV) {
+    NAV = document.createElement("nav"); NAV.className = "tabbar hidden";
+    NAV.innerHTML = `<i class="tabpill"></i>` + TABS.map(([v, l, p]) => `<button class="tab" data-tab="${v}">${ICON(p)}<span>${l}</span></button>`).join("");
+    document.body.appendChild(NAV);
+    NAV.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { if (S.view !== b.dataset.tab) go(b.dataset.tab); });
+    NAV.getBoundingClientRect();
+  }
+  const ti = TAB_IDX[S.view];
+  NAV.classList.toggle("hidden", !show);
+  if (ti !== undefined) NAV.style.setProperty("--t", ti);
+  NAV.querySelectorAll(".tab").forEach((b, k) => { const on = k === ti; if (on && !b.classList.contains("on")) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); } b.classList.toggle("on", on); });
 }
-function bindNav() { app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => go(b.dataset.tab)); }
 
 let LEAVING = false;
 function go(view, extra) {
@@ -205,14 +216,7 @@ function motionAfter() {
     const to = el.style.width, from = PREV.view === S.view || S.view === "q" ? (PREV.bars[k] || "0%") : "0%";
     if (from !== to && el.animate) el.animate([{ width: from }, { width: to }], { duration: 900, delay: 180, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
   });
-  // Onglet actif : la pastille glisse de l'ancien onglet au nouveau
-  const bar = app.querySelector(".tabbar"), ti = TAB_IDX[S.view];
-  if (bar && ti !== undefined) {
-    const pill = document.createElement("i"); pill.className = "tabpill";
-    pill.style.setProperty("--t", PREV.tab >= 0 ? PREV.tab : ti); bar.prepend(pill);
-    requestAnimationFrame(() => requestAnimationFrame(() => pill.style.setProperty("--t", ti)));
-  }
-  PREV = { view: S.view, qi: S.qi, tab: ti ?? -1, bars: [] };
+  PREV = { view: S.view, qi: S.qi, bars: [] };
 }
 
 function render() {
@@ -225,7 +229,7 @@ function render() {
   motionAfter();
   if (S.toast) { const t = document.createElement("div"); t.className = "toast"; t.textContent = S.toast; app.appendChild(t); S.toast = ""; setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 300); }, 2400); }
 }
-const shell = (inner, withNav = true) => { app.innerHTML = `<div class="screen ${withNav ? "has-nav" : ""}">${inner}</div>${withNav ? nav() : ""}`; if (withNav) bindNav(); };
+const shell = (inner, withNav = true) => { app.innerHTML = `<div class="screen ${withNav ? "has-nav" : ""}">${inner}</div>`; updateNav(withNav); };
 const fullName = () => [S.user.prenom, S.user.nom].filter(Boolean).join(" ") || "Ton nom";
 const initials = () => ((S.user.prenom || "").charAt(0) + (S.user.nom || "").charAt(0)).toUpperCase();
 const avatar = (size = "lg") => `<div class="avatar ${size}">${initials() ? `<span>${esc(initials())}</span>` : ICON('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/>', size === "lg" ? 64 : 24)}</div>`;

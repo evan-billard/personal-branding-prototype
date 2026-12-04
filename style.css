@@ -237,8 +237,6 @@ body[data-view="q"] #app { padding: 24px 20px 40px; }
 /* Onglets : pastille qui glisse */
 .tabpill { position: absolute; top: 8px; bottom: 8px; left: 6px; width: calc((100% - 12px) / 4); border-radius: 10px; background: var(--green-3);
   transform: translateX(calc(var(--t) * 100%)); transition: transform .55s var(--spring); }
-.tabbar { animation: bar-in .6s var(--ease) both; }
-#app[data-dir="tab"] .tabbar { animation: none; }
 @keyframes bar-in { from { opacity: 0; transform: translate(-50%, 30px); } }
 @keyframes tabpop { 40% { transform: translateY(-3px) scale(1.15); } }
 
@@ -282,3 +280,20 @@ body[data-view="welcome"] #app { background: url("assets/bg-D.webp") center / 10
 .welcome { padding-top: 0; }
 .welcome > .logo { margin: 190px auto 0; }
 .welcome-title { margin: 34px auto auto; max-width: 290px; font-size: 40px; line-height: 1.12; }
+
+/* Pas de décalage quand la barre de défilement apparaît ou disparaît */
+html { scrollbar-gutter: stable; overflow-y: scroll; }
+
+/* Barre d'onglets : apparition / disparition, survol, pastille */
+.tabbar { transition: transform .55s var(--spring), opacity .35s var(--ease); }
+.tabbar.hidden { transform: translate(-50%, 120px); opacity: 0; pointer-events: none; transition: transform .35s cubic-bezier(.4,0,1,1), opacity .25s ease; }
+.tabpill { transform: translateX(calc(var(--t, 0) * 100%)); transition: transform .55s var(--spring); }
+.tab svg, .tab span { transition: transform .35s var(--spring), opacity .25s ease; }
+.tab:not(.on) span { opacity: .7; }
+.tab:hover svg { transform: translateY(-2px); }
+.tab:hover span { opacity: 1; }
+.tab:active svg { transform: scale(.85); }
+.tab.on svg { animation: none; }
+.tab.bump svg { animation: tabpop .55s var(--spring); }
+.tab.bump span { animation: in-up .4s var(--ease); }
+@keyframes tabpop { 0% { transform: scale(.8); } 45% { transform: translateY(-4px) scale(1.18); } 100% { transform: none; } }
