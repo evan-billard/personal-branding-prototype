@@ -132,8 +132,8 @@ function steps() {
 }
 
 /* ---------- Sauvegarde locale (prototype : rien n'est envoyé sur un serveur) ---------- */
-function save() { try { localStorage.setItem(STORE, JSON.stringify({ answers: S.answers, user: S.user, links: S.links, jobs: S.jobs })); } catch (e) {} }
-function load() { try { const d = JSON.parse(localStorage.getItem(STORE) || "null"); if (d) Object.assign(S, { answers: d.answers || {}, user: d.user || {}, links: d.links || {}, jobs: d.jobs || [] }); } catch (e) {} }
+function save() { try { localStorage.setItem(STORE, JSON.stringify({ answers: S.answers, user: S.user, links: S.links, jobs: S.jobs, bio: S.bio || "" })); } catch (e) {} }
+function load() { try { const d = JSON.parse(localStorage.getItem(STORE) || "null"); if (d) Object.assign(S, { answers: d.answers || {}, user: d.user || {}, links: d.links || {}, jobs: d.jobs || [], bio: d.bio || "" }); } catch (e) {} }
 
 /* ---------- État des questionnaires ---------- */
 const isDone = st => { const v = S.answers[st.id]; return st.type === "multi" ? Array.isArray(v) && v.length > 0 : v !== undefined; };
@@ -149,7 +149,7 @@ function startCat(c) {
   go("q", { cat: c, qi: k < 0 ? 0 : k });
 }
 function stepIn(cs, from, dir) { for (let k = from + dir; k >= 0 && k < cs.length; k += dir) if (!isLocked(cs[k])) return k; return -1; }
-function goNext() { const k = stepIn(catSteps(S.cat), S.qi, 1); k < 0 ? go("quiz") : go("q", { qi: k }); }
+function goNext() { const k = stepIn(catSteps(S.cat), S.qi, 1); k < 0 ? go(catDone(S.cat) ? "progress" : "quiz") : go("q", { qi: k }); }
 function goPrev() { const k = stepIn(catSteps(S.cat), S.qi, -1); k < 0 ? go("quiz") : go("q", { qi: k }); }
 
 /* ---------- Navigation ---------- */
@@ -164,6 +164,21 @@ const CHEVRON = ICON('<path d="M9 6l6 6-6 6"/>', 20);
 const SHARE = ICON('<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/>', 24);
 const PLUS = ICON('<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/>', 20);
 const INSTA = ICON('<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r=".7" fill="currentColor"/>', 22);
+/* Halos flous (positions reprises de la maquette, en px dans l'écran de 393 px) */
+const HALOS = {
+  home: [["g", -104, -36, 273], ["p", 224, 116, 270]],
+  auth: [["p", 135, -83, 376], ["g", -86, -83, 283]],
+  signup: [["p", 149, -60, 365], ["g", -88, -130, 302]],
+  quiz: [["p", -40, 666, 305]],
+  account: [["p", 211, -126, 245]],
+  card: [["p", 211, -126, 245], ["g", 325, 1045, 380], ["p", -149, 1631, 245]],
+  progress: [["g", -104, -55, 380], ["grey", 69, -55, 481], ["p", -86, 373, 576], ["grey", -261, 224, 372]]
+};
+const halo = k => `<div class="halo" aria-hidden="true">${HALOS[k].map(([c, x, y, d], i) => `<i class="blob ${c}" style="left:${x}px;top:${y}px;width:${d}px;height:${d}px;--d:${i}"></i>`).join("")}</div>`;
+const EYE = ICON('<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>', 20);
+const EYE_OFF = ICON('<path d="M3 3l18 18M10.6 6.1A9.7 9.7 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.7M6.6 7.6C4 9.4 2.5 12 2.5 12S6 18 12 18a9 9 0 0 0 4-.9"/>', 20);
+const PEN = ICON('<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/>', 18);
+const EXPORT = ICON('<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/>', 20);
 const LOGO = '<img class="logo" src="assets/logo.svg" alt="Rhizome" width="124" height="25">';
 
 /* Barre d'onglets persistante : elle reste en place entre les écrans, la pastille glisse */
@@ -196,7 +211,7 @@ function go(view, extra) {
 }
 
 /* ---------- Mouvement : sens de transition, cascade, barres, onglets ---------- */
-const ORDER = { welcome: 0, login: 1, signup: 1, home: 2, quiz: 3, q: 4, card: 5, account: 6, edit: 7 };
+const ORDER = { welcome: 0, login: 1, signup: 1, home: 2, quiz: 3, q: 4, progress: 4.5, card: 5, account: 6, edit: 7 };
 const TAB_IDX = { home: 0, quiz: 1, card: 2, account: 3 };
 let PREV = { view: null, qi: 0, tab: -1, bars: [] };
 function motionBefore() {
@@ -223,7 +238,7 @@ function render() {
   motionBefore();
   window.scrollTo(0, 0);
   document.body.dataset.view = S.view;
-  const V = { welcome: renderWelcome, login: renderLogin, signup: renderSignup, home: renderHome, quiz: renderQuiz, card: renderCard, account: renderAccount, edit: renderEdit };
+  const V = { welcome: renderWelcome, login: renderLogin, signup: renderSignup, home: renderHome, quiz: renderQuiz, progress: renderProgress, card: renderCard, account: renderAccount, edit: renderEdit };
   if (S.view === "q") return renderQuestion(steps());
   (V[S.view] || renderHome)();
   motionAfter();
@@ -255,7 +270,7 @@ const field = (id, label, type = "text", val = "", extra = "") =>
   `<label class="field"><span class="sr">${label}</span><input id="${id}" type="${type}" placeholder="${label}" value="${esc(val || "")}" ${extra}></label>`;
 
 function renderLogin() {
-  shell(`
+  shell(`${halo("auth")}
     <div class="auth">
       <button class="back" id="back" aria-label="Retour">${ICON('<path d="M15 5l-7 7 7 7"/>')}</button>
       ${LOGO}
@@ -279,7 +294,7 @@ function renderLogin() {
 }
 
 function renderSignup() {
-  shell(`
+  shell(`${halo("signup")}
     <div class="auth">
       <button class="back" id="back" aria-label="Retour">${ICON('<path d="M15 5l-7 7 7 7"/>')}</button>
       ${LOGO}
@@ -362,22 +377,62 @@ function bindBlocks() {
 }
 
 /* ---------- Accueil ---------- */
+const allDone = () => Object.keys(PARTS).every(catDone);
+function progressBox() {
+  const { pct, next } = completion();
+  return `<section class="box"><div class="box-head"><h2 class="sm">Profil complété</h2><b>${pct} %</b></div>
+    <div class="meter"><i style="width:${pct}%"></i></div><p class="muted">${esc(next)}</p></section>`;
+}
 function renderHome() {
   const doList = ["Garder un thème de couleur et de typo cohérent sur chaque plateforme et support.", "Montrer ton processus créatif.", "Faire vivre ton réseau en répondant aux commentaires et aux messages.", "Partager du vécu et des retours d'expérience."];
   const dontList = ["Copier le ton ou les formats des autres.", "Chercher la viralité à tout prix.", "Poster de manière irrégulière et disparaître sans raison pendant plusieurs semaines.", "Jouer un personnage déconnecté du réel."];
-  const tips = (cls, icon, list) => `<section class="box tips ${cls}"><span class="badge">${ICON(icon, 26)}</span>${list.map(t => `<p>${t}</p>`).join("")}</section>`;
-  const allDone = Object.keys(PARTS).every(catDone);
-  shell(`
-    <div class="home-hero" aria-hidden="true"><i class="blob g"></i><i class="blob p"></i></div>
-    <h1 class="home-title">Apprends à créer ton Personal Branding</h1>
-    <button class="btn" id="startq">${allDone ? "Revoir mes questionnaires" : "Je réponds au questionnaire"}</button>
+  const tips = (cls, icon, list) => `<section class="box tips ${cls}"><span class="badge">${ICON(icon, 26)}</span><ul>${list.map(t => `<li>${t}</li>`).join("")}</ul></section>`;
+  shell(`${halo("home")}
+    <div class="top-logo">${LOGO}</div>
+    <h1 class="home-title">Bonjour${S.user.prenom ? " " + esc(S.user.prenom) : ""},</h1>
+    <p class="home-lead">apprends à créer ton Personal Branding.</p>
+    <button class="btn" id="startq">${allDone() ? "Revoir mes questionnaires" : "Je réponds au questionnaire"}</button>
+    ${progressBox()}
     <h2 class="home-sub">Quelques conseils pour développer ton Personal Branding</h2>
     ${tips("do", '<path d="M6 12.5l4 4 8-9"/>', doList)}
     ${tips("dont", '<path d="M7 7l10 10M17 7L7 17"/>', dontList)}
-    ${cvBlock()}`);
+    ${allDone() ? `<section class="box done-box"><h2>${S.bio ? "Ta biographie est prête !" : "Ton profil est complet !"}</h2><button class="btn secondary inline" id="genbio">${S.bio ? "Voir ma présentation" : "Générer ma biographie"}</button></section>` : ""}`);
   document.getElementById("startq").onclick = () => go("quiz");
+  const g = document.getElementById("genbio"); if (g) g.onclick = genBio;
   bindBlocks();
 }
+
+/* ---------- Page de progression (fin d'un questionnaire) ---------- */
+function quizPct() {
+  const all = steps(), done = all.filter(isDone).length;
+  return Math.round(done / all.length * 100);
+}
+function renderProgress() {
+  const pct = quizPct(), full = allDone();
+  shell(`${halo("progress")}
+    <div class="prog">
+      <h1 class="prog-title">${full ? "Ton profil est complet à" : "Ton profil a été complété à"}</h1>
+      <p class="prog-num" data-to="${pct}">${pct}%</p>
+      <div class="meter big"><i style="width:${pct}%"></i></div>
+      <p class="prog-txt">${full ? "Tu peux maintenant générer ta biographie et découvrir ta présentation dans l'onglet Présentation." : "Continue à répondre aux questionnaires pour terminer ton profil et générer ta biographie !"}</p>
+    </div>
+    <button class="btn" id="nextp">${full ? "Générer ma biographie" : "Suivant"}</button>`);
+  document.getElementById("nextp").onclick = full ? genBio : () => go("quiz");
+  // Le chiffre compte jusqu'au pourcentage
+  const n = app.querySelector(".prog-num"), t0 = performance.now();
+  const tick = t => { const k = Math.min(1, (t - t0 - 250) / 1100); const e = 1 - Math.pow(1 - Math.max(0, k), 3); n.textContent = Math.round(pct * e) + "%"; if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
+/* Biographie générée à partir des réponses (sans IA : gabarit) */
+function makeBio() {
+  const { a, t, skills, quals, metier } = brand();
+  const vals = (a.C3 || []).map(v => v.toLowerCase());
+  const lead = { Expert: "j'apporte une expertise précise", "Pédagogue": "j'aime expliquer et transmettre", Inspirant: "je cherche à donner envie et à ouvrir des pistes", Direct: "je vais droit au but" }[t.main] || "je m'investis pleinement";
+  const goal = a.A1 === "Trouver des clients (freelance)" ? "J'accompagne mes clients" : a.A1 === "Les deux" ? "J'accompagne entreprises et clients" : "Je mets mon énergie au service d'une équipe";
+  return `${metier ? metier.charAt(0).toUpperCase() + metier.slice(1) : "Jeune diplômé"}, ${lead}. ${skills.length ? `Mes compétences principales : ${skills.join(", ").toLowerCase()}. ` : ""}${quals.length ? `On me décrit comme ${quals.join(", ")}. ` : ""}${vals.length ? `Ce qui compte pour moi : ${vals.join(", ")}. ` : ""}${goal} avec ${a.A6 === "Moins d'1 heure" ? "régularité" : "constance et curiosité"}.`;
+}
+function genBio() { if (!S.bio) { S.bio = makeBio(); save(); } go("card", { toast: "Ta biographie est prête" }); }
 
 /* ---------- Questionnaires ---------- */
 function renderQuiz() {
@@ -387,7 +442,7 @@ function renderQuiz() {
     return `<button class="qcard" data-start="${c}" style="--p:${Math.max(pct, 8)}%" aria-label="${esc(PARTS[c])}, ${done} sur ${total} questions">
       <span class="qname">${label}</span><span class="qcount">${done}/${total}</span></button>`;
   }).join("");
-  shell(`
+  shell(`${halo("quiz")}
     <div class="top-logo">${LOGO}</div>
     <h1 class="title underline">Questionnaires</h1>
     <p class="muted">Fais-les dans l'ordre que tu veux. La couleur monte à mesure que tu avances.</p>
@@ -397,13 +452,28 @@ function renderQuiz() {
 
 /* ---------- Carte de marque ---------- */
 function identityBlock() {
-  const ag = age(S.user.naissance);
-  return `<section class="box id">
-    <p><b>${esc(fullName())}</b></p>
-    ${ag != null ? `<p><b>Âge :</b> ${ag} ans</p>` : ""}
-    ${S.user.naissance ? `<p><b>Date de naissance :</b> ${frDate(S.user.naissance)}</p>` : ""}
-    ${S.user.region ? `<p><b>Région :</b> ${esc(S.user.region)}</p>` : `<button class="link" id="addRegion">Ajouter ta région</button>`}
-  </section>`;
+  const ag = age(S.user.naissance), m = S.answers.C6 || S.user.metier;
+  return `<section class="box id"><div class="box-head"><h2 class="lg">${esc(fullName())}</h2><button class="icon-btn" data-go="edit" aria-label="Modifier mes informations">${PEN}</button></div>
+    ${ag != null ? `<p class="strong">${ag} ans</p>` : ""}${m ? `<p class="strong">${esc(m)}</p>` : ""}
+    ${S.user.region ? `<p class="strong">Zone de recherche : ${esc(S.user.region)}</p>` : `<button class="link" data-go="edit">Ajouter ta zone de recherche</button>`}</section>`;
+}
+function bioBlock() {
+  const txt = S.bio || "";
+  if (S.editBio) return `<section class="box"><h2>Biographie</h2><textarea id="biotxt" rows="6">${esc(txt || makeBio())}</textarea>
+    <div class="row-btns"><button class="btn small" id="biosave">Enregistrer</button><button class="link" id="biocancel">Annuler</button></div></section>`;
+  return `<section class="box bio"><div class="box-head"><h2>Biographie</h2><button class="icon-btn" id="bioedit" aria-label="Modifier ma biographie">${PEN}</button></div>
+    ${txt ? `<p class="clamp ${S.bioOpen ? "open" : ""}">${esc(txt)}</p><button class="link" id="biomore">${S.bioOpen ? "Voir moins" : "Voir plus"}</button>`
+      : allDone() ? `<p class="empty">Ton profil est complet : génère ta biographie.</p><button class="btn small" id="biogen">Générer ma biographie</button>`
+      : `<p class="empty">Ta biographie se génère quand les 4 questionnaires sont terminés.</p>`}</section>`;
+}
+/* Œil : masque un bloc de la présentation exportée */
+const hid = () => (S.links._hidden = S.links._hidden || {});
+function eyed(html, key) {
+  const off = hid()[key];
+  const btn = `<button class="icon-btn eye" data-eye="${key}" aria-pressed="${!off}" aria-label="${off ? "Afficher" : "Masquer"} ce bloc">${off ? EYE_OFF : EYE}</button>`;
+  html = html.replace('<section class="box', `<section class="box${off ? " off" : ""}`);
+  if (html.includes('class="box-head"')) return html.replace(/(<div class="box-head">[\s\S]*?)(<\/div>)/, `$1${btn}$2`);
+  return html.replace(/<h2>(.*?)<\/h2>/, `<div class="box-head"><h2>$1</h2>${btn}</div>`);
 }
 function visualBlock() {
   if (!catDone("D")) return `<section class="box"><h2>Identité visuelle</h2>${empty("Ta palette et ta typo apparaissent avec Goûts visuels.", "D")}</section>`;
@@ -430,12 +500,20 @@ async function share() {
   catch (e) {}
 }
 function renderCard() {
-  shell(`
-    <div class="hero">${avatar()}<button class="icon-btn share" id="share" aria-label="Partager ma présentation">${SHARE}</button></div>
-    ${identityBlock()}${profileBlock()}${toneBlock()}${positionBlock()}${visualBlock()}${portfolioBlock()}${jobsBlock()}`);
+  shell(`${halo("card")}
+    <div class="hero">${avatar()}</div>
+    <button class="btn" id="pdf">Exporter ma présentation en PDF ${EXPORT}</button>
+    ${identityBlock()}${bioBlock()}${eyed(profileBlock(), "profil")}${eyed(toneBlock(), "ton")}${eyed(positionBlock(), "pos")}${eyed(portfolioBlock(), "portfolio")}${eyed(jobsBlock(), "jobs")}${eyed(cvBlock(), "cv")}`);
   bindBlocks();
-  document.getElementById("share").onclick = share;
-  const ar = document.getElementById("addRegion"); if (ar) ar.onclick = () => go("edit");
+  document.getElementById("pdf").onclick = () => window.print();
+  app.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+  app.querySelectorAll("[data-eye]").forEach(b => b.onclick = () => { const k = b.dataset.eye; hid()[k] = !hid()[k]; save(); app.dataset.dir = "none"; renderCard(); });
+  const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
+  on("bioedit", () => { S.editBio = true; render(); });
+  on("biomore", () => { S.bioOpen = !S.bioOpen; app.dataset.dir = "none"; renderCard(); });
+  on("biogen", () => { S.bio = makeBio(); save(); render(); });
+  on("biocancel", () => { S.editBio = false; render(); });
+  on("biosave", () => { S.bio = document.getElementById("biotxt").value.trim(); S.editBio = false; save(); render(); });
   document.getElementById("addJob").onclick = () => { S.editJob = true; render(); };
   const jf = document.getElementById("jobf");
   if (jf) {
@@ -457,7 +535,7 @@ function renderAccount() {
   const { pct, next } = completion();
   const row = (label, act, val = "") => `<button class="lrow" data-act="${act}"><span>${label}</span>${val ? `<em class="lval">${val}</em>` : ""}${CHEVRON}</button>`;
   shell(`
-    <div class="hero">${avatar()}<h1 class="name">${esc(fullName())}</h1><p>${esc(S.answers.C6 || S.user.metier || "Ajoute ton métier")}</p>
+    ${halo("account")}<div class="hero"><div class="av-wrap">${avatar()}<span class="av-badge" aria-hidden="true">${ICON('<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.5-4.5 4 4 2.5-2.5L20 18"/>', 20)}</span></div><h1 class="name">${esc(fullName())}</h1><p>${esc(S.answers.C6 || S.user.metier || "Ajoute ton métier")}</p>
       <button class="btn secondary inline" id="edit">Modifier le profil</button></div>
     <section class="box"><div class="box-head"><h2 class="sm">Profil complété</h2><b>${pct} %</b></div>
       <div class="meter"><i style="width:${pct}%"></i></div><p class="muted">${esc(next)}</p></section>
