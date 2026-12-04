@@ -306,3 +306,5 @@ html { scrollbar-gutter: stable; overflow-y: scroll; }
 .qcard { box-shadow: 0 0 0 var(--ink); transition: transform .3s var(--spring), box-shadow .3s var(--ease); }
 .qcard:hover { transform: translateY(-3px); box-shadow: 0 4px 0 var(--ink); }
 .qcard:active { transform: translateY(1px) scale(.98); box-shadow: 0 0 0 var(--ink); }
+/* Les animations d'entrée ne bloquent plus les transitions de survol une fois finies */
+.screen > *, .qgrid > *, .opts > *, .box.list > *, .actions > *, .qcard { animation-fill-mode: backwards !important; }
