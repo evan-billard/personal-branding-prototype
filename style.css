@@ -2,6 +2,7 @@
 @font-face { font-family: "Rubik"; src: url(fonts/rubik-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Rubik"; src: url(fonts/rubik-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Rubik"; src: url(fonts/rubik-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url(fonts/bricolage-grotesque-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Fraunces"; src: url(fonts/fraunces-latin-400-italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Fraunces"; src: url(fonts/fraunces-latin-500-italic.woff2) format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
 

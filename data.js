@@ -60,7 +60,7 @@ const FONT_OPTS = [
   { t: "Serif classique", css: "Georgia, serif", names: "Playfair Display / Libre Baskerville" },
   { t: "Sans neutre", css: "Arial, sans-serif", names: "Lato / Source Sans" },
   { t: "Géométrique", css: "Verdana, sans-serif", names: "Space Grotesk" },
-  { t: "Expressive", css: "'Trebuchet MS', sans-serif; font-weight:800", names: "Syne / Fredoka" }
+  { t: "Expressive", css: "'Bricolage Grotesque', sans-serif; font-weight:700", names: "Bricolage Grotesque" }
 ];
 
 const TONES = {
