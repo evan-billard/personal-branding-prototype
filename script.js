@@ -408,7 +408,7 @@ function quizPct() {
   return Math.round(done / all.length * 100);
 }
 function renderProgress() {
-  const pct = quizPct(), full = allDone();
+  const pct = completion().pct, full = allDone();
   shell(`${halo("progress")}
     <div class="prog">
       <h1 class="prog-title">${full ? "Ton profil est complet à" : "Ton profil a été complété à"}</h1>
@@ -526,8 +526,8 @@ function renderCard() {
 
 /* ---------- Compte ---------- */
 function completion() {
-  const items = [S.user.nom && S.user.prenom, S.user.naissance, S.user.region, ...Object.keys(PARTS).map(catDone), S.links.site || S.links.insta, S.jobs.length];
-  const pct = Math.round(items.filter(Boolean).length / items.length * 100);
+  // 0 % à la création du compte : 80 % pour les questionnaires (à la question près), 20 % pour les compléments
+  const pct = Math.round(quizPct() * 0.8 + (S.user.region ? 6 : 0) + (S.links.site || S.links.insta ? 7 : 0) + (S.jobs.length ? 7 : 0));
   const next = !catDone("C") ? "Termine « Compétences et valeurs » pour finaliser ta présentation." : !catDone("B") ? "Termine « Personnalité » pour obtenir ton ton." : !catDone("D") ? "Termine « Goûts visuels » pour ta palette." : !S.jobs.length ? "Ajoute ton parcours professionnel sur ta présentation." : !S.user.region ? "Ajoute ta région dans ton profil." : !(S.links.site || S.links.insta) ? "Ajoute ton site ou ton Instagram dans ton portfolio." : "Ta présentation est complète.";
   return { pct, next };
 }
