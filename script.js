@@ -399,26 +399,41 @@ function completion() {
 }
 function renderAccount() {
   const { pct, next } = completion();
-  const row = (label, act) => `<button class="lrow" data-act="${act}"><span>${label}</span>${CHEVRON}</button>`;
+  const row = (label, act, val = "") => `<button class="lrow" data-act="${act}"><span>${label}</span>${val ? `<em class="lval">${val}</em>` : ""}${CHEVRON}</button>`;
   shell(`
     <div class="hero">${avatar()}<h1 class="name">${esc(fullName())}</h1><p>${esc(S.answers.C6 || S.user.metier || "Ajoute ton métier")}</p>
       <button class="btn secondary inline" id="edit">Modifier le profil</button></div>
     <section class="box"><div class="box-head"><h2 class="sm">Profil complété</h2><b>${pct} %</b></div>
       <div class="meter"><i style="width:${pct}%"></i></div><p class="muted">${esc(next)}</p></section>
     <section class="box tint"><div class="cardrow"><div class="mini-card">${avatar("sm")}</div>
-      <div><p class="strong">Ma carte de marque</p><p class="muted">Aperçu, partage</p></div>
+      <div><p class="strong">Ma carte de marque</p><p class="muted">Aperçu, partage, QR code</p></div>
       <button class="btn small" id="share">Partager</button></div></section>
     <h2 class="title sm">Ma marque</h2>
-    <section class="box list">${row("Bio et présentation", "card")}${row("Valeurs et ton", "C")}${row("Mes compétences", "C")}${row("Liens : réseaux sociaux, site web", "home")}${row("Documents : CV, visuels", "home")}</section>
+    <section class="box list">${row("Bio et présentation", "card")}${row("Valeurs et ton", "C")}${row("Mes compétences", "C")}${row("Liens : réseaux sociaux, site web", "card")}${row("Documents : CV, visuels", "card")}</section>
     <h2 class="title sm">Paramètres</h2>
-    <section class="box list">${row("Informations personnelles", "edit")}${row("Recommencer les questionnaires", "reset")}${row("Se déconnecter", "logout")}</section>`);
+    <section class="box list">${row("Notifications", "soon", "Push, e-mails")}${row("Langue", "soon", "Français")}${row("Apparence", "soon", "Clair")}</section>
+    <h2 class="title sm">Confidentialité et sécurité</h2>
+    <section class="box list">${row("Visibilité du profil", "soon", "Sur lien uniquement")}${row("Mes données (export)", "export")}${row("Authentification à deux facteurs", "soon")}${row("Mot de passe", "soon")}</section>
+    <h2 class="title sm">Aide</h2>
+    <section class="box list">${row("FAQ et contact", "soon")}${row("Mentions légales et confidentialité", "soon")}${row("À propos", "soon", "v1.0")}</section>
+    <button class="btn acc-out" id="logout">Se déconnecter</button>
+    <button class="link" id="del">Supprimer mon compte</button>`);
   document.getElementById("edit").onclick = () => go("edit");
   document.getElementById("share").onclick = share;
+  document.getElementById("logout").onclick = () => go("welcome");
+  const del = document.getElementById("del");
+  del.onclick = () => {
+    if (!del.dataset.armed) { del.dataset.armed = 1; del.textContent = "Confirmer : tout effacer définitivement"; return; }
+    localStorage.removeItem("rhizome-proto-v3"); location.reload();
+  };
   app.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
     const a = b.dataset.act;
     if (PARTS[a]) return startCat(a);
-    if (a === "reset") { if (b.dataset.armed) { S.answers = {}; S.cache = {}; save(); S.toast = "Réponses effacées"; return render(); } b.dataset.armed = 1; b.querySelector("span").textContent = "Confirmer : effacer toutes mes réponses"; return; }
-    if (a === "logout") return go("welcome");
+    if (a === "soon") { S.toast = "Bientôt disponible"; return render(); }
+    if (a === "export") {
+      const url = URL.createObjectURL(new Blob([JSON.stringify({ user: S.user, answers: S.answers, links: S.links, jobs: S.jobs }, null, 2)], { type: "application/json" }));
+      const l = document.createElement("a"); l.href = url; l.download = "rhizome-mes-donnees.json"; l.click(); URL.revokeObjectURL(url); return;
+    }
     go(a);
   });
 }

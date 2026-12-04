@@ -185,3 +185,7 @@ body[data-view="q"] #app { padding: 24px 20px 40px; }
 .toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); padding: 12px 18px; background: var(--ink); color: var(--light); border-radius: 12px; font-size: 14px; z-index: 20; animation: t .25s var(--ease); }
 @keyframes t { from { opacity: 0; transform: translate(-50%, 8px); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Compte : valeurs à droite des lignes, bouton déconnexion */
+.lrow .lval { margin-left: auto; margin-right: 6px; font-style: normal; font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+.btn.acc-out { margin-top: 28px; }
