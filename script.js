@@ -109,6 +109,8 @@ const incompleteCats = () => Object.keys(PARTS).filter(c => { const t = catStats
 function go(view, extra) { Object.assign(S, { view }, extra || {}); render(); }
 function render() {
   window.scrollTo(0, 0);
+  document.body.dataset.view = S.view;
+  document.body.dataset.cat = S.view === "q" ? S.cat : "";
   if (S.view === "q") return renderQuestion(steps());
   if (S.view === "result") return incompleteCats().length ? renderHome() : renderResult();
   renderHome();
@@ -131,18 +133,18 @@ function renderHome() {
     const status = done === 0 ? "Non commencé" : done === total ? "Terminé" : "En cours";
     const action = done === 0 ? "Commencer" : done === total ? "Revoir" : "Continuer";
     return `<button class="cat" data-c="${c}">
-      <div class="cat-top"><b>${c} · ${esc(PARTS[c])}</b><span class="tag ${done === total ? "ok" : ""}">${status}</span></div>
+      <div class="cat-top"><span class="cat-name"><span class="cat-letter">${c}</span>${esc(PARTS[c])}</span><span class="tag ${done === total ? "ok" : ""}">${status}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="small">${done}/${total} questions · ${action}</div>
-      ${pending.length ? `<div class="small" style="margin-top:6px">En attente : ${pending.map(s => `${s.id} (${esc(isLocked(s))})`).join(" ; ")}</div>` : ""}</button>`;
+      <div class="small">${done}/${total} questions</div>
+      ${pending.length ? `<div class="small pending">${pending.length} question${pending.length > 1 ? "s" : ""} après la catégorie ${pending[0].id === "C1" ? "A" : "B"}</div>` : ""}</button>`;
   }).join("");
   const rest = incompleteCats().length;
   app.innerHTML = `
-    <h1>Ton kit de personal branding</h1>
-    <p>Choisis la catégorie par laquelle commencer, dans l'ordre que tu veux. Dans chaque catégorie, les questions s'enchaînent. Tes réponses sont gardées sur cet appareil. Le kit se débloque quand les 4 catégories sont terminées.</p>
+    <h1>Ton kit de <em>personal branding</em></h1>
+    <p>Commence par la catégorie de ton choix. Ton kit se débloque quand les 4 sont terminées.</p>
     <div class="cats">${cards}</div>
     <button class="btn" id="kit" ${rest ? "disabled" : ""}>${rest ? `Voir mon kit (encore ${rest} catégorie${rest > 1 ? "s" : ""})` : "Voir mon kit de marque"}</button>
-    <button class="btn ghost" id="reset">${S.confirmReset ? "Confirmer : tout effacer" : "Tout effacer"}</button>`;
+    <button class="link" id="reset">${S.confirmReset ? "Confirmer : tout effacer" : "Tout effacer"}</button>`;
   app.querySelectorAll(".cat").forEach(b => b.onclick = () => { S.confirmReset = false; startCat(b.dataset.c); });
   document.getElementById("kit").onclick = () => go("result");
   document.getElementById("reset").onclick = () => {
@@ -172,12 +174,12 @@ function renderQuestion(L) {
   }
 
   app.innerHTML = `
-    <div class="top"><button class="back" id="back">←</button><div class="bar"><i style="width:${pct}%"></i></div></div>
+    <div class="top"><button class="back" id="back" aria-label="Retour"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="bar"><i style="width:${pct}%"></i></div></div>
     <span class="tag">${esc(PARTS[st.part])} · ${pos}/${vis.length}</span>
     <h2>${esc(st.q)}</h2>
     ${st.hint ? `<p class="small">${esc(st.hint)}</p>` : ""}
     ${body}
-    <button class="btn ghost" id="home">Retour à l'accueil</button>`;
+    <button class="link" id="home">Retour à l'accueil</button>`;
 
   document.getElementById("back").onclick = goPrev;
   document.getElementById("home").onclick = () => go("home");
@@ -236,9 +238,8 @@ function renderResult() {
     <div class="track"><span class="dot" style="left:${((sc[k] + 8) / 16) * 100}%"></span></div></div>`).join("");
 
   app.innerHTML = `
-    <div class="top"><button class="back" id="back">←</button></div>
-    <span class="tag">Résultat</span>
-    <h1>Ton kit de marque</h1>
+    <div class="top"><button class="back" id="back" aria-label="Retour"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        <h1>Ton kit <em>de marque</em></h1>
 
     <div class="card"><h3>Ton profil</h3>${axes}</div>
 
