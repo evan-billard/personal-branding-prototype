@@ -1,5 +1,5 @@
 const STORE = "pb-proto-v2";
-const S = { answers: {}, cache: {}, view: "home", cat: null, qi: 0, confirmReset: false };
+const S = { answers: {}, cache: {}, view: "welcome", cat: null, qi: 0, confirmReset: false };
 const app = document.getElementById("app");
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -75,7 +75,7 @@ function steps() {
 
   const sk = SKILLS[a.A4] || SKILLS["Autre"];
   add({ id: "C1", part: "C", type: "multi", max: sk.length, q: "Tes compétences principales", hint: "Choisis-en autant que tu veux : les 3 premières serviront pour ta bio",
-        lock: () => (a.A4 === undefined ? "Réponds d'abord au domaine dans la catégorie A" : null),
+        lock: () => (a.A4 === undefined ? "Réponds d'abord au domaine dans « Cadrage »" : null),
         opts: plain(sk) });
   add({ id: "C2", part: "C", type: "multi", max: 3, q: "Tes 3 qualités humaines", hint: "Choisis jusqu'à 3", opts: plain(QUALITES) });
   add({ id: "C3", part: "C", type: "multi", max: 3, q: "Tes 3 valeurs", hint: "Choisis jusqu'à 3", opts: plain(VALEURS) });
@@ -89,7 +89,7 @@ function steps() {
   add({ id: "D1", part: "D", type: "single", grid: true, thumb: true, q: "Quelle ambiance te ressemble ?", opts: plain(["Sobre et minimal", "Chaleureux et organique", "Vibrant et pop", "Premium et sombre"]) });
   if (!S.cache.D2) S.cache.D2 = shuffle([0, 1, 2, 3]);
   add({ id: "D2", part: "D", type: "single", q: "Quelle palette choisis-tu ?",
-        lock: () => (PERSO.every((_, n) => a["B" + (n + 1)] !== undefined) ? null : "Termine d'abord la catégorie B"),
+        lock: () => (PERSO.every((_, n) => a["B" + (n + 1)] !== undefined) ? null : "Termine d'abord « Personnalité »"),
         opts: S.cache.D2.map(i => ({ t: "", v: i, html: `<div class="sw">${pal[i].map(c => `<span style="background:${c}"></span>`).join("")}</div>` })) });
   if (!S.cache.D3) S.cache.D3 = shuffle([0, 1, 2, 3]);
   add({ id: "D3", part: "D", type: "single", q: "Quelle typographie préfères-tu ?", opts: S.cache.D3.map(i => ({ t: "", v: i, html: `<div style="font-family:${FONT_OPTS[i].css};font-size:22px">Ton nom, ton métier</div><div class="small">${FONT_OPTS[i].t}</div>` })) });
@@ -111,6 +111,7 @@ function render() {
   window.scrollTo(0, 0);
   document.body.dataset.view = S.view;
   document.body.dataset.cat = S.view === "q" ? S.cat : "";
+  if (S.view === "welcome") return renderWelcome();
   if (S.view === "q") return renderQuestion(steps());
   if (S.view === "result") return incompleteCats().length ? renderHome() : renderResult();
   renderHome();
@@ -126,6 +127,20 @@ function stepIn(cs, from, dir) { for (let k = from + dir; k >= 0 && k < cs.lengt
 function goNext() { const k = stepIn(catSteps(S.cat), S.qi, 1); k < 0 ? go("home") : go("q", { qi: k }); }
 function goPrev() { const k = stepIn(catSteps(S.cat), S.qi, -1); k < 0 ? go("home") : go("q", { qi: k }); }
 
+function renderWelcome() {
+  app.innerHTML = `
+    <div class="welcome">
+      <p class="logo">Rhizome</p>
+      <h1 class="welcome-title">Développe ton Personal Branding</h1>
+      <div class="welcome-actions">
+        <button class="btn" id="login">Se connecter</button>
+        <button class="btn ghost" id="signup">S'inscrire</button>
+      </div>
+    </div>`;
+  document.getElementById("login").onclick = () => go("home");
+  document.getElementById("signup").onclick = () => go("home");
+}
+
 function renderHome() {
   S.view = "home";
   const cards = Object.keys(PARTS).map(c => {
@@ -133,10 +148,10 @@ function renderHome() {
     const status = done === 0 ? "Non commencé" : done === total ? "Terminé" : "En cours";
     const action = done === 0 ? "Commencer" : done === total ? "Revoir" : "Continuer";
     return `<button class="cat" data-c="${c}">
-      <div class="cat-top"><span class="cat-name"><span class="cat-letter">${c}</span>${esc(PARTS[c])}</span><span class="tag ${done === total ? "ok" : ""}">${status}</span></div>
+      <div class="cat-top"><span class="cat-name">${esc(PARTS[c])}</span><span class="tag ${done === total ? "ok" : ""}">${status}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="small">${done}/${total} questions</div>
-      ${pending.length ? `<div class="small pending">${pending.length} question${pending.length > 1 ? "s" : ""} après la catégorie ${pending[0].id === "C1" ? "A" : "B"}</div>` : ""}</button>`;
+      ${pending.length ? `<div class="small pending">1 question se débloque quand « ${pending[0].id === "C1" ? PARTS.A : PARTS.B} » est terminé</div>` : ""}</button>`;
   }).join("");
   const rest = incompleteCats().length;
   app.innerHTML = `
