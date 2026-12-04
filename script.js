@@ -52,6 +52,37 @@ function plateformes(a) {
   return r;
 }
 
+
+/* ---------- Visuels des choix (illustrations vectorielles, à remplacer par de vraies images plus tard) ---------- */
+const G="#DDFD38", P="#FCB3EA", K="#170111", L="#F3FFEB", GR="#C7DBD9";
+const svg = (w, h, inner) => `<svg class="thumb" viewBox="0 0 ${w} ${h}" role="img" aria-hidden="true">${inner}</svg>`;
+const THUMBS = {
+  D1: [
+    svg(160, 100, `<rect width="160" height="100" fill="#F7F7F2"/><rect x="18" y="62" width="60" height="3" fill="${K}"/><rect x="18" y="70" width="38" height="3" fill="${GR}"/><rect x="18" y="22" width="28" height="28" fill="none" stroke="${K}" stroke-width="1.5"/>`),
+    svg(160, 100, `<rect width="160" height="100" fill="#F3E3D2"/><path d="M-10 70 Q40 30 90 62 T180 40 V110 H-10Z" fill="#D9A27A"/><circle cx="118" cy="30" r="20" fill="#E9C9A6"/><path d="M20 90 Q35 50 55 90Z" fill="#A9B58A"/>`),
+    svg(160, 100, `<rect width="160" height="100" fill="${G}"/><circle cx="50" cy="55" r="34" fill="${P}"/><rect x="90" y="18" width="52" height="52" rx="10" fill="${K}"/><path d="M20 90 L60 90 L40 66Z" fill="${L}"/>`),
+    svg(160, 100, `<rect width="160" height="100" fill="${K}"/><rect x="18" y="64" width="56" height="2" fill="${G}"/><rect x="18" y="72" width="34" height="2" fill="#6b4a62"/><circle cx="118" cy="38" r="26" fill="none" stroke="${P}" stroke-width="1.5"/><circle cx="128" cy="38" r="26" fill="none" stroke="${G}" stroke-width="1.5"/>`)
+  ],
+  D4: [
+    svg(160, 48, `<rect width="160" height="48" fill="${GR}"/><rect x="40" y="17" width="80" height="6" rx="3" fill="${K}"/><rect x="58" y="29" width="44" height="4" rx="2" fill="${K}" opacity=".5"/>`),
+    svg(160, 48, `<rect width="160" height="48" fill="${P}"/><rect x="0" y="0" width="64" height="48" fill="${K}" opacity=".85"/><circle cx="32" cy="20" r="9" fill="${GR}"/><path d="M14 48 Q32 26 50 48Z" fill="${GR}"/><rect x="78" y="16" width="64" height="6" rx="3" fill="${K}"/><rect x="78" y="28" width="40" height="4" rx="2" fill="${K}" opacity=".5"/>`),
+    svg(160, 48, `<rect width="160" height="48" fill="${G}"/><circle cx="20" cy="40" r="22" fill="${P}"/><circle cx="64" cy="10" r="14" fill="${K}"/><circle cx="108" cy="38" r="20" fill="${P}"/><circle cx="148" cy="12" r="16" fill="${GR}"/>`),
+    svg(160, 48, `<rect width="160" height="48" fill="#F7F7F2"/><rect x="14" y="21" width="52" height="5" rx="2.5" fill="${K}"/><rect x="14" y="31" width="30" height="3" rx="1.5" fill="${GR}"/>`)
+  ],
+  D5: [
+    svg(100, 100, `<rect width="100" height="100" fill="#E5EEED"/><circle cx="50" cy="38" r="15" fill="${K}"/><path d="M16 100 C16 66 34 56 50 56 C66 56 84 66 84 100Z" fill="${K}"/>`),
+    svg(100, 100, `<rect width="100" height="100" fill="#BFD8A8"/><circle cx="20" cy="22" r="18" fill="#9DBF86"/><circle cx="86" cy="30" r="14" fill="#D5E8C0"/><circle cx="50" cy="38" r="15" fill="${K}"/><path d="M16 100 C16 66 34 56 50 56 C66 56 84 66 84 100Z" fill="${K}"/>`),
+    svg(100, 100, `<rect width="100" height="100" fill="${P}"/><circle cx="50" cy="38" r="15" fill="${K}"/><path d="M16 100 C16 66 34 56 50 56 C66 56 84 66 84 100Z" fill="${K}"/>`),
+    svg(100, 100, `<rect width="100" height="100" fill="${GR}"/><rect x="0" y="72" width="100" height="28" fill="#9fb5b2"/><rect x="58" y="52" width="30" height="20" rx="2" fill="${K}"/><circle cx="36" cy="36" r="13" fill="${K}"/><path d="M8 100 C8 64 22 52 36 52 C50 52 64 64 64 100Z" fill="${K}"/>`)
+  ],
+  D6: [
+    svg(160, 100, `<rect width="160" height="100" fill="#F7F7F2"/><rect x="18" y="22" width="40" height="40" fill="${K}"/><rect x="66" y="22" width="40" height="40" fill="${G}"/><rect x="114" y="22" width="30" height="40" fill="${P}"/><rect x="18" y="72" width="126" height="8" fill="${GR}"/>`),
+    svg(160, 100, `<rect width="160" height="100" fill="#F7F7F2"/><rect x="18" y="22" width="40" height="40" rx="14" fill="${K}"/><rect x="66" y="22" width="40" height="40" rx="14" fill="${G}"/><rect x="114" y="22" width="30" height="40" rx="14" fill="${P}"/><rect x="18" y="72" width="126" height="8" rx="4" fill="${GR}"/>`),
+    svg(160, 100, `<rect width="160" height="100" fill="#F7F7F2"/><path d="M20 40 Q22 18 46 22 Q66 26 56 54 Q46 68 26 60 Q16 54 20 40Z" fill="${K}"/><path d="M72 30 Q90 14 106 26 Q118 44 100 58 Q80 66 70 48Z" fill="${G}"/><path d="M118 34 Q134 24 144 38 Q148 56 130 62 Q116 60 118 34Z" fill="${P}"/><path d="M18 76 Q80 66 144 78" stroke="${GR}" stroke-width="7" fill="none" stroke-linecap="round"/>`),
+    svg(160, 100, `<rect width="160" height="100" fill="#F7F7F2"/><rect x="18" y="22" width="40" height="40" fill="${K}"/><circle cx="86" cy="42" r="20" fill="${G}"/><path d="M114 60 Q112 24 136 26 Q150 40 144 60Z" fill="${P}"/><rect x="18" y="72" width="126" height="8" rx="4" fill="${GR}"/>`)
+  ]
+};
+
 /* ---------- Questions (chaque catégorie est indépendante) ---------- */
 function steps() {
   const a = S.answers, L = [];
@@ -86,16 +117,16 @@ function steps() {
   add({ id: "C6", part: "C", type: "text", q: "Ton métier ou ton titre visé ?", hint: "Seule réponse libre, une ligne", placeholder: "Ex. : graphiste freelance" });
 
   const sc = scores(), pal = palettes(sc);
-  add({ id: "D1", part: "D", type: "single", grid: true, thumb: true, q: "Quelle ambiance te ressemble ?", opts: plain(["Sobre et minimal", "Chaleureux et organique", "Vibrant et pop", "Premium et sombre"]) });
+  add({ id: "D1", part: "D", type: "single", grid: true, thumb: true, q: "Quelle ambiance te ressemble ?", opts: plain(["Sobre et minimal", "Chaleureux et organique", "Vibrant et pop", "Premium et sombre"]).map((o, k) => ({ ...o, html: THUMBS.D1[k] + `<span class="cap">${esc(o.t)}</span>` })) });
   if (!S.cache.D2) S.cache.D2 = shuffle([0, 1, 2, 3]);
   add({ id: "D2", part: "D", type: "single", q: "Quelle palette choisis-tu ?",
         lock: () => (PERSO.every((_, n) => a["B" + (n + 1)] !== undefined) ? null : "Termine d'abord « Personnalité »"),
         opts: S.cache.D2.map(i => ({ t: "", v: i, html: `<div class="sw">${pal[i].map(c => `<span style="background:${c}"></span>`).join("")}</div>` })) });
   if (!S.cache.D3) S.cache.D3 = shuffle([0, 1, 2, 3]);
   add({ id: "D3", part: "D", type: "single", q: "Quelle typographie préfères-tu ?", opts: S.cache.D3.map(i => ({ t: "", v: i, html: `<div style="font-family:${FONT_OPTS[i].css};font-size:22px">Ton nom, ton métier</div><div class="small">${FONT_OPTS[i].t}</div>` })) });
-  add({ id: "D4", part: "D", type: "single", grid: true, thumb: true, q: "Quelle bannière ?", opts: plain(["Texte centré", "Photo et texte", "Motif graphique", "Minimaliste"]) });
-  add({ id: "D5", part: "D", type: "single", grid: true, thumb: true, q: "Quelle photo de profil ?", opts: plain(["Fond neutre studio", "Extérieur naturel", "Fond coloré", "En situation de travail"]) });
-  add({ id: "D6", part: "D", type: "single", grid: true, thumb: true, q: "Quelles formes ?", opts: plain(["Angles droits", "Arrondis", "Organiques", "Mélange"]) });
+  add({ id: "D4", part: "D", type: "single", grid: true, thumb: true, q: "Quelle bannière ?", opts: plain(["Texte centré", "Photo et texte", "Motif graphique", "Minimaliste"]).map((o, k) => ({ ...o, html: THUMBS.D4[k] + `<span class="cap">${esc(o.t)}</span>` })) });
+  add({ id: "D5", part: "D", type: "single", grid: true, thumb: true, q: "Quelle photo de profil ?", opts: plain(["Fond neutre studio", "Extérieur naturel", "Fond coloré", "En situation de travail"]).map((o, k) => ({ ...o, html: THUMBS.D5[k] + `<span class="cap">${esc(o.t)}</span>` })) });
+  add({ id: "D6", part: "D", type: "single", grid: true, thumb: true, q: "Quelles formes ?", opts: plain(["Angles droits", "Arrondis", "Organiques", "Mélange"]).map((o, k) => ({ ...o, html: THUMBS.D6[k] + `<span class="cap">${esc(o.t)}</span>` })) });
   return L;
 }
 
@@ -183,7 +214,7 @@ function renderQuestion(L) {
   } else {
     body = `<div class="opts ${st.grid ? "grid" : ""}">` + st.opts.map((o, k) => {
       const sel = st.type === "multi" ? (cur || []).includes(o.v) : cur === o.v;
-      return `<button class="opt ${sel ? "sel" : ""}" data-k="${k}">${st.thumb ? '<div class="ph"></div>' : ""}${o.html || esc(o.t)}</button>`;
+      return `<button class="opt ${sel ? "sel" : ""}" data-k="${k}">${o.html || esc(o.t)}</button>`;
     }).join("") + `</div>`;
     if (st.type === "multi") body += `<p class="small" style="margin-top:12px">${(cur || []).length}${st.max < st.opts.length ? "/" + st.max : ""} sélectionné(s)</p><button class="btn" id="next" ${(cur || []).length ? "" : "disabled"}>Continuer</button>`;
   }
