@@ -158,7 +158,10 @@ body[data-view="welcome"] #app { background: linear-gradient(180deg, var(--green
   border-radius: 16px; box-shadow: 0 8px 24px -10px rgba(23, 1, 17, .35); z-index: 10;
 }
 .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; font: inherit; font-size: 11px; color: var(--ink); background: none; border: 0; border-radius: 10px; cursor: pointer; }
-.tab.on { background: var(--green-3); font-weight: 500; }
+.tab { position: relative; z-index: 1; transition: transform .2s var(--ease); }
+.tab:active { transform: scale(.92); }
+.tab.on { font-weight: 500; }
+.tab.on svg { animation: tabpop .5s var(--spring); }
 
 /* Questions */
 .top { display: flex; align-items: center; gap: 12px; }
@@ -189,3 +192,77 @@ body[data-view="q"] #app { padding: 24px 20px 40px; }
 /* Compte : valeurs à droite des lignes, bouton déconnexion */
 .lrow .lval { margin-left: auto; margin-right: 6px; font-style: normal; font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
 .btn.acc-out { margin-top: 28px; }
+
+/* ================= Mouvement ================= */
+:root { --spring: cubic-bezier(.34, 1.56, .64, 1); }
+@property --p { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+
+/* Entrée d'écran : chaque bloc arrive en cascade, dans le sens de la navigation */
+.screen > *, .qgrid > *, .opts > *, .box.list > *, .actions > * {
+  animation: in-up .6s var(--ease) both; animation-delay: calc(var(--i, 0) * 55ms);
+}
+.opts > *, .box.list > * { animation-delay: calc(120ms + var(--i, 0) * 45ms); }
+.qgrid > * { animation-name: in-pop; animation-duration: .7s; animation-delay: calc(140ms + var(--i, 0) * 80ms); }
+#app[data-dir="fwd"] .screen > * { animation-name: in-right; }
+#app[data-dir="back"] .screen > * { animation-name: in-left; }
+#app[data-dir="tab"] .screen > * { animation-name: in-up; }
+#app[data-dir="none"] * { animation: none !important; }
+@keyframes in-up { from { opacity: 0; transform: translateY(16px); } }
+@keyframes in-right { from { opacity: 0; transform: translateX(28px); } }
+@keyframes in-left { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes in-pop { from { opacity: 0; transform: translateY(18px) scale(.94); } }
+
+/* Grille des questionnaires : la couleur monte depuis le bas */
+.qcard { transition: transform .35s var(--spring), box-shadow .35s var(--ease); animation: in-pop .7s var(--ease) both, fill 1.2s var(--ease) both; animation-delay: calc(140ms + var(--i, 0) * 80ms), calc(300ms + var(--i, 0) * 80ms); }
+@keyframes fill { from { --p: 0%; } }
+.qcard:hover { transform: translateY(-4px) rotate(-.6deg); box-shadow: 0 10px 0 -2px var(--ink); }
+.qcard:active { transform: scale(.97); }
+
+/* Boutons : rebond au survol et au clic */
+.btn, .pill { transition: transform .3s var(--spring), background .25s, box-shadow .3s var(--ease); }
+.btn:hover:not([disabled]) { transform: translateY(-2px); box-shadow: 0 4px 0 var(--ink); }
+.btn:active:not([disabled]) { transform: translateY(1px) scale(.98); box-shadow: 0 0 0 var(--ink); }
+.pill:hover { transform: translateY(-2px); }
+.box { transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+.lrow svg { transition: transform .3s var(--spring); }
+.lrow:hover svg { transform: translateX(4px); }
+
+/* Options : le choix éclate, les autres s'effacent */
+.opt { transition: transform .3s var(--spring), background .25s, color .25s, opacity .3s; }
+.opt:hover { transform: translateX(3px); }
+.opt.pop { animation: pick .38s var(--spring); }
+.opts.picked .opt:not(.sel) { opacity: .35; transform: scale(.98); }
+@keyframes pick { 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+/* Onglets : pastille qui glisse */
+.tabpill { position: absolute; top: 8px; bottom: 8px; left: 6px; width: calc((100% - 12px) / 4); border-radius: 10px; background: var(--green-3);
+  transform: translateX(calc(var(--t) * 100%)); transition: transform .55s var(--spring); }
+.tabbar { animation: bar-in .6s var(--ease) both; }
+#app[data-dir="tab"] .tabbar { animation: none; }
+@keyframes bar-in { from { opacity: 0; transform: translate(-50%, 30px); } }
+@keyframes tabpop { 40% { transform: translateY(-3px) scale(1.15); } }
+
+/* Avatar : anneau qui respire */
+.avatar.lg { animation: breathe 4s ease-in-out infinite; }
+@keyframes breathe { 50% { box-shadow: 0 0 0 14px var(--green); } }
+
+/* Bienvenue : dégradé vivant, logo qui flotte, titre mot à mot */
+body[data-view="welcome"] #app { background-size: 100% 180%; animation: drift 9s ease-in-out infinite alternate; }
+@keyframes drift { to { background-position: 0 100%; } }
+.welcome > svg, .welcome > img { animation: in-up .8s var(--ease) both, float 5s ease-in-out 1s infinite; }
+@keyframes float { 50% { transform: translateY(-6px); } }
+.welcome-title { animation: title-in 1s var(--ease) .15s both; }
+@keyframes title-in { from { opacity: 0; transform: translateY(24px); filter: blur(6px); letter-spacing: .02em; } }
+
+/* Toast : arrive en ressort, repart en fondu */
+.toast { animation: toast-in .5s var(--spring); transition: opacity .3s, transform .3s var(--ease); }
+.toast.out { opacity: 0; transform: translate(-50%, 12px); }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 20px) scale(.9); } }
+
+/* Champs : focus qui s'allume */
+input, select, textarea { transition: box-shadow .25s var(--ease), border-color .25s; }
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px var(--green); outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
+}

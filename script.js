@@ -172,13 +172,47 @@ function nav() {
 function bindNav() { app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => go(b.dataset.tab)); }
 
 function go(view, extra) { Object.assign(S, { view }, extra || {}); render(); }
+
+/* ---------- Mouvement : sens de transition, cascade, barres, onglets ---------- */
+const ORDER = { welcome: 0, login: 1, signup: 1, home: 2, quiz: 3, q: 4, card: 5, account: 6, edit: 7 };
+const TAB_IDX = { home: 0, quiz: 1, card: 2, account: 3 };
+let PREV = { view: null, qi: 0, tab: -1, bars: [] };
+function motionBefore() {
+  const v = S.view, pv = PREV.view;
+  let dir = "fade";
+  if (pv && pv !== v) dir = (pv in TAB_IDX && v in TAB_IDX) ? "tab" : (ORDER[v] >= ORDER[pv] ? "fwd" : "back");
+  else if (v === "q" && pv === "q") dir = S.qi >= PREV.qi ? "fwd" : "back";
+  app.dataset.dir = dir;
+  PREV.bars = [...app.querySelectorAll(".bar i, .meter i")].map(e => e.style.width);
+}
+function motionAfter() {
+  const kids = app.querySelectorAll(".screen > *, .qgrid > *, .opts > *, .box.list > *, .actions > *");
+  let i = 0; app.querySelectorAll(".screen > *").forEach(el => el.style.setProperty("--i", i++));
+  app.querySelectorAll(".qgrid, .opts, .box.list, .actions").forEach(g => [...g.children].forEach((el, k) => el.style.setProperty("--i", k)));
+  // Barres : partent de l'ancienne valeur (ou de 0) et glissent vers la nouvelle
+  app.querySelectorAll(".bar i, .meter i").forEach((el, k) => {
+    const to = el.style.width, from = PREV.view === S.view || S.view === "q" ? (PREV.bars[k] || "0%") : "0%";
+    if (from !== to && el.animate) el.animate([{ width: from }, { width: to }], { duration: 900, delay: 180, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+  });
+  // Onglet actif : la pastille glisse de l'ancien onglet au nouveau
+  const bar = app.querySelector(".tabbar"), ti = TAB_IDX[S.view];
+  if (bar && ti !== undefined) {
+    const pill = document.createElement("i"); pill.className = "tabpill";
+    pill.style.setProperty("--t", PREV.tab >= 0 ? PREV.tab : ti); bar.prepend(pill);
+    requestAnimationFrame(() => requestAnimationFrame(() => pill.style.setProperty("--t", ti)));
+  }
+  PREV = { view: S.view, qi: S.qi, tab: ti ?? -1, bars: [] };
+}
+
 function render() {
+  motionBefore();
   window.scrollTo(0, 0);
   document.body.dataset.view = S.view;
   const V = { welcome: renderWelcome, login: renderLogin, signup: renderSignup, home: renderHome, quiz: renderQuiz, card: renderCard, account: renderAccount, edit: renderEdit };
   if (S.view === "q") return renderQuestion(steps());
   (V[S.view] || renderHome)();
-  if (S.toast) { const t = document.createElement("div"); t.className = "toast"; t.textContent = S.toast; app.appendChild(t); S.toast = ""; setTimeout(() => t.remove(), 2400); }
+  motionAfter();
+  if (S.toast) { const t = document.createElement("div"); t.className = "toast"; t.textContent = S.toast; app.appendChild(t); S.toast = ""; setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 300); }, 2400); }
 }
 const shell = (inner, withNav = true) => { app.innerHTML = `<div class="screen ${withNav ? "has-nav" : ""}">${inner}</div>${withNav ? nav() : ""}`; if (withNav) bindNav(); };
 const fullName = () => [S.user.prenom, S.user.nom].filter(Boolean).join(" ") || "Ton nom";
@@ -499,7 +533,7 @@ function renderQuestion(L) {
       else if (arr.length < st.max || ex.includes(o.v)) arr = ex.includes(o.v) ? [o.v] : arr.filter(x => !ex.includes(x)).concat(o.v);
       S.answers[st.id] = arr;
       if (st.id === "A4") delete S.answers.C1;
-      save(); renderQuestion(steps());
+      save(); app.dataset.dir = "none"; renderQuestion(steps());
     } else {
       const changed = S.answers[st.id] !== o.v;
       S.answers[st.id] = o.v;
@@ -507,7 +541,9 @@ function renderQuestion(L) {
       if (changed && st.id === "A4") delete S.answers.C1;
       
       save();
-      setTimeout(() => { if (S.view === "q" && S.cat === st.part && S.qi === idx) goNext(); }, 160);
+      app.querySelectorAll(".opt").forEach(x => x.classList.toggle("sel", x === b));
+      b.classList.add("pop"); app.querySelector(".opts").classList.add("picked");
+      setTimeout(() => { if (S.view === "q" && S.cat === st.part && S.qi === idx) goNext(); }, 380);
     }
   });
   const next = document.getElementById("next");
