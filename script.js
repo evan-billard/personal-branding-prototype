@@ -156,7 +156,7 @@ function goPrev() { const k = stepIn(catSteps(S.cat), S.qi, -1); k < 0 ? go("qui
 const TABS = [
   ["home", "Accueil", '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>'],
   ["quiz", "Questionnaire", '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4"/><circle cx="12" cy="16.6" r=".6" fill="currentColor"/>'],
-  ["card", "Carte", '<path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5V8h4"/>'],
+  ["card", "Présentation", '<path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5V8h4"/>'],
   ["account", "Compte", '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/>']
 ];
 const ICON = (p, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -301,7 +301,7 @@ function renderSignup() {
     if (!v("nom") || !v("prenom") || !v("email") || !v("pwd")) { err.textContent = "Remplis ton nom, ton prénom, ton adresse mail et un mot de passe."; return; }
     if (v("pwd") !== v("pwd2")) { err.textContent = "Les deux mots de passe ne sont pas identiques."; return; }
     Object.assign(S.user, { nom: v("nom"), prenom: v("prenom"), naissance: v("naissance"), email: v("email") });
-    save(); go("quiz", { toast: "Compte créé. Commence par un questionnaire." });
+    save(); go("home", { toast: "Compte créé, bienvenue !" });
   };
 }
 
@@ -374,7 +374,7 @@ function renderHome() {
     <h2 class="home-sub">Quelques conseils pour développer ton Personal Branding</h2>
     ${tips("do", '<path d="M6 12.5l4 4 8-9"/>', doList)}
     ${tips("dont", '<path d="M7 7l10 10M17 7L7 17"/>', dontList)}
-    ${profileBlock()}${toneBlock()}${positionBlock()}${portfolioBlock()}${cvBlock()}`);
+    ${cvBlock()}`);
   document.getElementById("startq").onclick = () => go("quiz");
   bindBlocks();
 }
@@ -426,12 +426,12 @@ function jobsBlock() {
 function shareText() { const { t, metier } = brand(); return `${fullName()}${metier ? " – " + metier : ""}. Ton : ${t.main}.${S.links.site ? " " + S.links.site : ""}`; }
 async function share() {
   const txt = shareText();
-  try { if (navigator.share) { await navigator.share({ title: "Ma carte de marque", text: txt }); return; } await navigator.clipboard.writeText(txt); S.toast = "Résumé de ta carte copié"; render(); }
+  try { if (navigator.share) { await navigator.share({ title: "Ma présentation", text: txt }); return; } await navigator.clipboard.writeText(txt); S.toast = "Résumé de ta présentation copié"; render(); }
   catch (e) {}
 }
 function renderCard() {
   shell(`
-    <div class="hero">${avatar()}<button class="icon-btn share" id="share" aria-label="Partager ma carte">${SHARE}</button></div>
+    <div class="hero">${avatar()}<button class="icon-btn share" id="share" aria-label="Partager ma présentation">${SHARE}</button></div>
     ${identityBlock()}${profileBlock()}${toneBlock()}${positionBlock()}${visualBlock()}${portfolioBlock()}${jobsBlock()}`);
   bindBlocks();
   document.getElementById("share").onclick = share;
@@ -450,7 +450,7 @@ function renderCard() {
 function completion() {
   const items = [S.user.nom && S.user.prenom, S.user.naissance, S.user.region, ...Object.keys(PARTS).map(catDone), S.links.site || S.links.insta, S.jobs.length];
   const pct = Math.round(items.filter(Boolean).length / items.length * 100);
-  const next = !catDone("C") ? "Termine « Compétences et valeurs » pour finaliser ta carte." : !catDone("B") ? "Termine « Personnalité » pour obtenir ton ton." : !catDone("D") ? "Termine « Goûts visuels » pour ta palette." : !S.jobs.length ? "Ajoute ton parcours professionnel sur ta carte." : !S.user.region ? "Ajoute ta région dans ton profil." : !(S.links.site || S.links.insta) ? "Ajoute ton site ou ton Instagram dans ton portfolio." : "Ta carte est complète.";
+  const next = !catDone("C") ? "Termine « Compétences et valeurs » pour finaliser ta présentation." : !catDone("B") ? "Termine « Personnalité » pour obtenir ton ton." : !catDone("D") ? "Termine « Goûts visuels » pour ta palette." : !S.jobs.length ? "Ajoute ton parcours professionnel sur ta présentation." : !S.user.region ? "Ajoute ta région dans ton profil." : !(S.links.site || S.links.insta) ? "Ajoute ton site ou ton Instagram dans ton portfolio." : "Ta présentation est complète.";
   return { pct, next };
 }
 function renderAccount() {
@@ -462,7 +462,7 @@ function renderAccount() {
     <section class="box"><div class="box-head"><h2 class="sm">Profil complété</h2><b>${pct} %</b></div>
       <div class="meter"><i style="width:${pct}%"></i></div><p class="muted">${esc(next)}</p></section>
     <section class="box tint"><div class="cardrow"><div class="mini-card">${avatar("sm")}</div>
-      <div><p class="strong">Ma carte de marque</p><p class="muted">Aperçu, partage, QR code</p></div>
+      <div><p class="strong">Ma présentation</p><p class="muted">Aperçu, partage, QR code</p></div>
       <button class="btn small" id="share">Partager</button></div></section>
     <h2 class="title sm">Ma marque</h2>
     <section class="box list">${row("Bio et présentation", "card")}${row("Valeurs et ton", "C")}${row("Mes compétences", "C")}${row("Liens : réseaux sociaux, site web", "card")}${row("Documents : CV, visuels", "card")}</section>
