@@ -171,7 +171,18 @@ function nav() {
 }
 function bindNav() { app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => go(b.dataset.tab)); }
 
-function go(view, extra) { Object.assign(S, { view }, extra || {}); render(); }
+let LEAVING = false;
+function go(view, extra) {
+  const cur = app.querySelector(".screen");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!cur || reduce || LEAVING) { Object.assign(S, { view }, extra || {}); return render(); }
+  // Sortie de l'écran courant, puis entrée du suivant
+  const back = (view === "q" && S.view === "q") ? (extra && extra.qi < S.qi) : (ORDER[view] < ORDER[S.view]);
+  const tab = S.view in TAB_IDX && view in TAB_IDX;
+  LEAVING = true;
+  cur.classList.add("leaving", tab ? "to-tab" : back ? "to-back" : "to-fwd");
+  setTimeout(() => { LEAVING = false; Object.assign(S, { view }, extra || {}); render(); }, 240);
+}
 
 /* ---------- Mouvement : sens de transition, cascade, barres, onglets ---------- */
 const ORDER = { welcome: 0, login: 1, signup: 1, home: 2, quiz: 3, q: 4, card: 5, account: 6, edit: 7 };

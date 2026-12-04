@@ -249,7 +249,7 @@ body[data-view="q"] #app { padding: 24px 20px 40px; }
 /* Bienvenue : dégradé vivant, logo qui flotte, titre mot à mot */
 body[data-view="welcome"] #app { background-size: 100% 180%; animation: drift 9s ease-in-out infinite alternate; }
 @keyframes drift { to { background-position: 0 100%; } }
-.welcome > svg, .welcome > img { animation: in-up .8s var(--ease) both, float 5s ease-in-out 1s infinite; }
+.welcome > svg, .welcome > img { animation: in-up .8s var(--ease) both, float 5s cubic-bezier(.45,0,.55,1) 1s infinite; }
 @keyframes float { 50% { transform: translateY(-6px); } }
 .welcome-title { animation: title-in 1s var(--ease) .15s both; }
 @keyframes title-in { from { opacity: 0; transform: translateY(24px); filter: blur(6px); letter-spacing: .02em; } }
@@ -266,3 +266,19 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px var(--green); 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
 }
+
+/* Sortie d'écran avant la transition d'entrée */
+.screen.leaving > * { animation: none !important; transition: opacity .24s cubic-bezier(.4,0,.2,1), transform .24s cubic-bezier(.4,0,.2,1), filter .24s ease; pointer-events: none; }
+.screen.leaving.to-fwd > * { opacity: 0; transform: translateX(-24px); }
+.screen.leaving.to-back > * { opacity: 0; transform: translateX(24px); }
+.screen.leaving.to-tab > * { opacity: 0; transform: translateY(-10px); filter: blur(2px); }
+.screen > * { will-change: transform, opacity; }
+
+/* Fond de bienvenue : asset de la maquette */
+body[data-view="welcome"] #app { background: url("assets/bg-D.webp") center / 100% 112% no-repeat, var(--pink); animation: drift 10s cubic-bezier(.45,0,.55,1) infinite alternate; }
+@keyframes drift { from { background-position: 50% 0%; } to { background-position: 50% 100%; } }
+.avatar.lg { animation-timing-function: cubic-bezier(.45,0,.55,1); }
+/* Bienvenue : logo et titre groupés au tiers haut, comme la maquette */
+.welcome { padding-top: 0; }
+.welcome > .logo { margin: 190px auto 0; }
+.welcome-title { margin: 34px auto auto; max-width: 290px; font-size: 40px; line-height: 1.12; }
