@@ -1,5 +1,5 @@
 const STORE = "pb-proto-v2";
-const S = { answers: {}, cache: {}, view: "home", cat: null, qid: null, flow: "one", confirmReset: false };
+const S = { answers: {}, cache: {}, i: -1, confirmReset: false };
 const app = document.getElementById("app");
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -61,7 +61,6 @@ function steps() {
   add({ id: "A2", part: "A", type: "single", q: "Quelle est ta situation ?", opts: plain(["Étudiant en fin d'études", "Diplômé depuis moins d'un an", "Diplômé depuis 1 à 3 ans", "En reconversion"]) });
   const clients = a.A1 === "Trouver des clients (freelance)";
   add({ id: "A3", part: "A", type: "single", q: "Qui veux-tu convaincre ?",
-        lock: () => (a.A1 === undefined ? "Réponds d'abord à A1 (objectif principal)" : null),
         opts: plain(clients ? ["Particuliers", "TPE et indépendants", "PME", "Grandes entreprises"] : ["Grandes entreprises", "Startups et PME", "Cabinets et agences", "Je ne sais pas encore"]) });
   add({ id: "A4", part: "A", type: "single", q: "Dans quel domaine ?", opts: plain(DOMAINES) });
   add({ id: "A5", part: "A", type: "multi", max: 6, exclusive: ["Aucun"], q: "Quels réseaux utilises-tu déjà ?", hint: "Plusieurs choix possibles", opts: plain(["LinkedIn", "Instagram", "TikTok", "X", "YouTube", "Aucun"]) });
@@ -76,7 +75,6 @@ function steps() {
 
   const sk = SKILLS[a.A4] || SKILLS["Autre"];
   add({ id: "C1", part: "C", type: "multi", max: sk.length, q: "Tes compétences principales", hint: "Choisis-en autant que tu veux : les 3 premières serviront pour ta bio",
-        lock: () => (a.A4 === undefined ? "Réponds d'abord à A4 (domaine) dans Cadrage" : null),
         opts: plain(sk) });
   add({ id: "C2", part: "C", type: "multi", max: 3, q: "Tes 3 qualités humaines", hint: "Choisis jusqu'à 3", opts: plain(QUALITES) });
   add({ id: "C3", part: "C", type: "multi", max: 3, q: "Tes 3 valeurs", hint: "Choisis jusqu'à 3", opts: plain(VALEURS) });
@@ -90,7 +88,6 @@ function steps() {
   add({ id: "D1", part: "D", type: "single", grid: true, thumb: true, q: "Quelle ambiance te ressemble ?", opts: plain(["Sobre et minimal", "Chaleureux et organique", "Vibrant et pop", "Premium et sombre"]) });
   if (!S.cache.D2) S.cache.D2 = shuffle([0, 1, 2, 3]);
   add({ id: "D2", part: "D", type: "single", q: "Quelle palette choisis-tu ?",
-        lock: () => (PERSO.every((_, n) => a["B" + (n + 1)] !== undefined) ? null : "Termine d'abord la catégorie Personnalité"),
         opts: S.cache.D2.map(i => ({ t: "", v: i, html: `<div class="sw">${pal[i].map(c => `<span style="background:${c}"></span>`).join("")}</div>` })) });
   if (!S.cache.D3) S.cache.D3 = shuffle([0, 1, 2, 3]);
   add({ id: "D3", part: "D", type: "single", q: "Quelle typographie préfères-tu ?", opts: S.cache.D3.map(i => ({ t: "", v: i, html: `<div style="font-family:${FONT_OPTS[i].css};font-size:22px">Ton nom, ton métier</div><div class="small">${FONT_OPTS[i].t}</div>` })) });
@@ -100,126 +97,72 @@ function steps() {
   return L;
 }
 
-/* ---------- Aides ---------- */
+/* ---------- Parcours linéaire : les questions s'enchaînent ---------- */
 const isDone = st => { const v = S.answers[st.id]; return st.type === "multi" ? Array.isArray(v) && v.length > 0 : v !== undefined; };
-const isLocked = st => (st.lock ? st.lock() : null);
-const catSteps = (c, L) => (L || steps()).filter(s => s.part === c);
-const catStats = c => { const cs = catSteps(c); return { done: cs.filter(isDone).length, total: cs.length }; };
-const incompleteCats = () => Object.keys(PARTS).filter(c => { const s = catStats(c); return s.done < s.total; });
 
-function nextUnanswered(cat, afterId) {
-  const L = catSteps(cat), idx = afterId ? L.findIndex(s => s.id === afterId) : -1;
-  const order = L.slice(idx + 1).concat(L.slice(0, idx + 1));
-  return order.find(s => !isDone(s) && !isLocked(s));
-}
-
-function go(view, extra) { Object.assign(S, { view }, extra || {}); render(); }
+function go(i) { S.i = i; render(); }
 function render() {
   window.scrollTo(0, 0);
-  if (S.view === "cat") return renderCat();
-  if (S.view === "q") return renderQuestion();
-  if (S.view === "result") return incompleteCats().length ? renderHome() : renderResult();
-  return renderHome();
+  const L = steps();
+  if (S.i < 0) return renderWelcome(L);
+  if (S.i >= L.length) return renderResult();
+  renderQuestion(L);
 }
 
-/* ---------- Accueil : choix de la catégorie ---------- */
-function renderHome() {
-  S.view = "home";
-  const cards = Object.keys(PARTS).map(c => {
-    const { done, total } = catStats(c), pct = Math.round((done / total) * 100);
-    const status = done === 0 ? "Non commencé" : done === total ? "Terminé" : "En cours";
-    return `<button class="cat" data-c="${c}">
-      <div class="cat-top"><b>${c} · ${esc(PARTS[c])}</b><span class="tag ${done === total ? "ok" : ""}">${status}</span></div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="small">${done}/${total} questions</div></button>`;
-  }).join("");
-  const rest = incompleteCats().length;
+function renderWelcome(L) {
+  const done = L.filter(isDone).length, all = done === L.length;
   app.innerHTML = `
     <h1>Ton kit de personal branding</h1>
-    <p>Réponds aux 4 catégories dans l'ordre que tu veux. Tes réponses sont gardées sur cet appareil. Le kit se débloque quand les 4 sont terminées.</p>
-    <div class="cats">${cards}</div>
-    <button class="btn" id="kit" ${rest ? "disabled" : ""}>${rest ? `Voir mon kit (encore ${rest} catégorie${rest > 1 ? "s" : ""})` : "Voir mon kit de marque"}</button>
-    <button class="btn ghost" id="reset">${S.confirmReset ? "Confirmer : tout effacer" : "Tout effacer"}</button>`;
-  app.querySelectorAll(".cat").forEach(b => b.onclick = () => { S.confirmReset = false; go("cat", { cat: b.dataset.c }); });
-  document.getElementById("kit").onclick = () => go("result");
-  document.getElementById("reset").onclick = () => {
-    if (!S.confirmReset) { S.confirmReset = true; return renderHome(); }
-    S.answers = {}; S.cache = {}; S.confirmReset = false; save(); renderHome();
+    <p>Réponds à ${L.length} questions, l'une après l'autre (12 à 15 minutes). Tu obtiens ton ton de communication, ta palette, ta typographie et une bio prête à copier.</p>
+    <div class="card"><h3>Parcours</h3><p class="small" style="margin:0">A Cadrage → B Personnalité → C Compétences et valeurs → D Goûts visuels</p></div>
+    ${done ? `<p class="small">${done}/${L.length} questions déjà répondues sur cet appareil.</p>` : ""}
+    <button class="btn" id="go">${all ? "Voir mon kit" : done ? "Reprendre" : "Commencer"}</button>
+    ${done ? `<button class="btn ghost" id="reset">${S.confirmReset ? "Confirmer : tout effacer" : "Recommencer à zéro"}</button>` : ""}`;
+  document.getElementById("go").onclick = () => { S.confirmReset = false; const k = L.findIndex(s => !isDone(s)); go(k < 0 ? L.length : k); };
+  const r = document.getElementById("reset");
+  if (r) r.onclick = () => {
+    if (!S.confirmReset) { S.confirmReset = true; return renderWelcome(L); }
+    S.answers = {}; S.cache = {}; S.confirmReset = false; save(); render();
   };
 }
 
-/* ---------- Catégorie : liste des questions ---------- */
-function renderCat() {
-  const L = catSteps(S.cat), { done, total } = catStats(S.cat), pct = Math.round((done / total) * 100);
-  const rows = L.map(st => {
-    const lock = isLocked(st), ok = isDone(st);
-    return `<button class="rowq ${ok ? "done" : ""} ${lock ? "locked" : ""}" data-id="${st.id}" ${lock ? "disabled" : ""}>
-      <span class="num">${st.id}</span>
-      <span class="qt">${esc(st.q)}${lock ? `<span class="small block">${esc(lock)}</span>` : ""}</span>
-      <span class="state">${ok ? "✓" : ""}</span></button>`;
-  }).join("");
-  const nxt = nextUnanswered(S.cat);
-  app.innerHTML = `
-    <div class="top"><button class="back" id="back">←</button><div class="bar"><i style="width:${pct}%"></i></div></div>
-    <span class="tag">${S.cat} · ${esc(PARTS[S.cat])}</span>
-    <h2>${done}/${total} questions répondues</h2>
-    <p class="small">Choisis une question, dans l'ordre que tu veux.</p>
-    <div class="list">${rows}</div>
-    ${nxt ? `<button class="btn" id="next">${done ? "Continuer" : "Commencer"}</button>` : `<button class="btn" id="home">Catégorie terminée : retour à l'accueil</button>`}`;
-  document.getElementById("back").onclick = () => go("home");
-  app.querySelectorAll(".rowq").forEach(b => b.onclick = () => go("q", { qid: b.dataset.id, flow: "one" }));
-  const n = document.getElementById("next"); if (n) n.onclick = () => go("q", { qid: nxt.id, flow: "seq" });
-  const h = document.getElementById("home"); if (h) h.onclick = () => go("home");
-}
-
-/* ---------- Question ---------- */
-function afterAnswer(st) {
-  if (S.flow === "seq") {
-    const nxt = nextUnanswered(st.part, st.id);
-    if (nxt) return go("q", { qid: nxt.id });
-  }
-  go("cat", { cat: st.part });
-}
-
-function renderQuestion() {
-  const L = steps(), st = L.find(s => s.id === S.qid);
-  if (!st || isLocked(st)) return go("cat", { cat: S.cat || "A" });
-  S.cat = st.part;
-  const cs = catSteps(st.part, L), pos = cs.findIndex(s => s.id === st.id) + 1;
-  const { done, total } = catStats(st.part), pct = Math.round((done / total) * 100);
-  const cur = S.answers[st.id];
+function renderQuestion(L) {
+  const idx = S.i, st = L[idx], cur = S.answers[st.id];
+  const cs = L.filter(s => s.part === st.part), pos = cs.findIndex(s => s.id === st.id) + 1;
+  const pct = Math.round((idx / L.length) * 100);
 
   let body = "";
   if (st.type === "text") {
     body = `<input type="text" id="free" maxlength="60" placeholder="${esc(st.placeholder)}" value="${esc(cur || "")}">
-            <button class="btn" id="next">Valider</button>
+            <button class="btn" id="next">Continuer</button>
             <button class="btn ghost" id="skip">Passer</button>`;
   } else {
     body = `<div class="opts ${st.grid ? "grid" : ""}">` + st.opts.map((o, k) => {
       const sel = st.type === "multi" ? (cur || []).includes(o.v) : cur === o.v;
       return `<button class="opt ${sel ? "sel" : ""}" data-k="${k}">${st.thumb ? '<div class="ph"></div>' : ""}${o.html || esc(o.t)}</button>`;
     }).join("") + `</div>`;
-    if (st.type === "multi") body += `<p class="small" style="margin-top:12px">${(cur || []).length}${st.max < st.opts.length ? "/" + st.max : ""} sélectionné(s)</p><button class="btn" id="next" ${(cur || []).length ? "" : "disabled"}>Valider</button>`;
+    if (st.type === "multi") body += `<p class="small" style="margin-top:12px">${(cur || []).length}${st.max < st.opts.length ? "/" + st.max : ""} sélectionné(s)</p><button class="btn" id="next" ${(cur || []).length ? "" : "disabled"}>Continuer</button>`;
   }
 
   app.innerHTML = `
     <div class="top"><button class="back" id="back">←</button><div class="bar"><i style="width:${pct}%"></i></div></div>
-    <span class="tag">${esc(PARTS[st.part])} · ${st.id} (${pos}/${cs.length})</span>
+    <span class="tag">${esc(PARTS[st.part])} · ${pos}/${cs.length}</span>
     <h2>${esc(st.q)}</h2>
     ${st.hint ? `<p class="small">${esc(st.hint)}</p>` : ""}
     ${body}`;
 
-  document.getElementById("back").onclick = () => go("cat", { cat: st.part });
+  document.getElementById("back").onclick = () => go(idx - 1);
 
   app.querySelectorAll(".opt").forEach(b => b.onclick = () => {
     const o = st.opts[+b.dataset.k];
     if (st.type === "multi") {
       let arr = S.answers[st.id] || [];
+      const ex = st.exclusive || [];
       if (arr.includes(o.v)) arr = arr.filter(x => x !== o.v);
-      else if (arr.length < st.max || (st.exclusive || []).includes(o.v)) arr = (st.exclusive || []).includes(o.v) ? [o.v] : arr.filter(x => !(st.exclusive || []).includes(x)).concat(o.v);
+      else if (arr.length < st.max || ex.includes(o.v)) arr = ex.includes(o.v) ? [o.v] : arr.filter(x => !ex.includes(x)).concat(o.v);
       S.answers[st.id] = arr;
       if (st.id === "A4") delete S.answers.C1;
-      save(); renderQuestion();
+      save(); renderQuestion(steps());
     } else {
       const changed = S.answers[st.id] !== o.v;
       S.answers[st.id] = o.v;
@@ -227,13 +170,13 @@ function renderQuestion() {
       if (changed && st.id === "A4") delete S.answers.C1;
       if (changed && st.id[0] === "B") delete S.answers.D2;
       save();
-      setTimeout(() => afterAnswer(st), 160);
+      setTimeout(() => { if (S.i === idx) go(idx + 1); }, 160);
     }
   });
   const next = document.getElementById("next");
-  if (next) next.onclick = () => { if (st.type === "text") S.answers[st.id] = document.getElementById("free").value.trim(); save(); afterAnswer(st); };
+  if (next) next.onclick = () => { if (st.type === "text") S.answers[st.id] = document.getElementById("free").value.trim(); save(); go(idx + 1); };
   const skip = document.getElementById("skip");
-  if (skip) skip.onclick = () => { S.answers[st.id] = ""; save(); afterAnswer(st); };
+  if (skip) skip.onclick = () => { S.answers[st.id] = ""; save(); go(idx + 1); };
 }
 
 /* ---------- Résultat ---------- */
@@ -304,8 +247,8 @@ function renderResult() {
 
     <button class="btn" id="home">Retour à l'accueil</button>`;
 
-  document.getElementById("back").onclick = () => go("home");
-  document.getElementById("home").onclick = () => go("home");
+  document.getElementById("back").onclick = () => go(steps().length - 1);
+  document.getElementById("home").onclick = () => go(-1);
   app.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => {
     const txt = document.getElementById(b.dataset.copy).textContent;
     try { navigator.clipboard.writeText(txt); b.textContent = "Copié"; } catch (e) { b.textContent = "Copie impossible"; }
