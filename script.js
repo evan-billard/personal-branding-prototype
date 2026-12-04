@@ -438,7 +438,7 @@ function genBio() { if (!S.bio) { S.bio = makeBio(); save(); } go("card", { toas
 function renderQuiz() {
   const cards = Object.keys(PARTS).map(c => {
     const { done, total } = catStats(c), pct = Math.round((done / total) * 100);
-    const label = PARTS[c].replace(" et ", "<br>&amp;<br>");
+    const label = PARTS[c].replace(" et ", "<br>&amp;&nbsp;");
     return `<button class="qcard" data-start="${c}" style="--p:${Math.max(pct, 8)}%" aria-label="${esc(PARTS[c])}, ${done} sur ${total} questions">
       <span class="qname">${label}</span><span class="qcount">${done}/${total}</span></button>`;
   }).join("");
