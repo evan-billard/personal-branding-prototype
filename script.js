@@ -1,14 +1,11 @@
-const STORE = "pb-proto-v2";
-const S = { answers: {}, cache: {}, view: "welcome", cat: null, qi: 0, confirmReset: false };
+const STORE = "rhizome-proto-v3";
+const S = { answers: {}, cache: {}, user: {}, links: {}, jobs: [], view: "welcome", cat: null, qi: 0, editJob: false, toast: "" };
 const app = document.getElementById("app");
-
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const hsl = (h, s, l) => `hsl(${Math.round(h) % 360},${s}%,${l}%)`;
 const plain = arr => arr.map(t => ({ t, v: t }));
 
-function save() { try { localStorage.setItem(STORE, JSON.stringify({ answers: S.answers })); } catch (e) {} }
-function load() { try { const d = JSON.parse(localStorage.getItem(STORE) || "null"); if (d && d.answers) S.answers = d.answers; } catch (e) {} }
 
 /* ---------- Calculs (règles du document) ---------- */
 function scores() {
@@ -130,23 +127,16 @@ function steps() {
   return L;
 }
 
-/* ---------- Accueil par catégories, puis questions à la suite dans chaque catégorie ---------- */
+/* ---------- Sauvegarde locale (prototype : rien n'est envoyé sur un serveur) ---------- */
+function save() { try { localStorage.setItem(STORE, JSON.stringify({ answers: S.answers, user: S.user, links: S.links, jobs: S.jobs })); } catch (e) {} }
+function load() { try { const d = JSON.parse(localStorage.getItem(STORE) || "null"); if (d) Object.assign(S, { answers: d.answers || {}, user: d.user || {}, links: d.links || {}, jobs: d.jobs || [] }); } catch (e) {} }
+
+/* ---------- État des questionnaires ---------- */
 const isDone = st => { const v = S.answers[st.id]; return st.type === "multi" ? Array.isArray(v) && v.length > 0 : v !== undefined; };
 const isLocked = st => (st.lock ? st.lock() : null);
 const catSteps = (c, L) => (L || steps()).filter(s => s.part === c);
 const catStats = c => { const cs = catSteps(c); return { done: cs.filter(isDone).length, total: cs.length, pending: cs.filter(s => !isDone(s) && isLocked(s)) }; };
-const incompleteCats = () => Object.keys(PARTS).filter(c => { const t = catStats(c); return t.done < t.total; });
-
-function go(view, extra) { Object.assign(S, { view }, extra || {}); render(); }
-function render() {
-  window.scrollTo(0, 0);
-  document.body.dataset.view = S.view;
-  document.body.dataset.cat = S.view === "q" ? S.cat : "";
-  if (S.view === "welcome") return renderWelcome();
-  if (S.view === "q") return renderQuestion(steps());
-  if (S.view === "result") return incompleteCats().length ? renderHome() : renderResult();
-  renderHome();
-}
+const catDone = c => { const t = catStats(c); return t.done === t.total; };
 
 function startCat(c) {
   const cs = catSteps(c);
@@ -155,53 +145,305 @@ function startCat(c) {
   go("q", { cat: c, qi: k < 0 ? 0 : k });
 }
 function stepIn(cs, from, dir) { for (let k = from + dir; k >= 0 && k < cs.length; k += dir) if (!isLocked(cs[k])) return k; return -1; }
-function goNext() { const k = stepIn(catSteps(S.cat), S.qi, 1); k < 0 ? go("home") : go("q", { qi: k }); }
-function goPrev() { const k = stepIn(catSteps(S.cat), S.qi, -1); k < 0 ? go("home") : go("q", { qi: k }); }
+function goNext() { const k = stepIn(catSteps(S.cat), S.qi, 1); k < 0 ? go("quiz") : go("q", { qi: k }); }
+function goPrev() { const k = stepIn(catSteps(S.cat), S.qi, -1); k < 0 ? go("quiz") : go("q", { qi: k }); }
 
+/* ---------- Navigation ---------- */
+const TABS = [
+  ["home", "Accueil", '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>'],
+  ["quiz", "Questionnaire", '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4"/><circle cx="12" cy="16.6" r=".6" fill="currentColor"/>'],
+  ["card", "Carte", '<path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5V8h4"/>'],
+  ["account", "Compte", '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/>']
+];
+const ICON = (p, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const CHEVRON = ICON('<path d="M9 6l6 6-6 6"/>', 20);
+const SHARE = ICON('<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/>', 24);
+const PLUS = ICON('<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/>', 20);
+const INSTA = ICON('<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r=".7" fill="currentColor"/>', 22);
+const LOGO = '<img class="logo" src="assets/logo.svg" alt="Rhizome" width="124" height="25">';
+
+function nav() {
+  return `<nav class="tabbar">${TABS.map(([v, l, p]) => `<button class="tab ${S.view === v ? "on" : ""}" data-tab="${v}">${ICON(p)}<span>${l}</span></button>`).join("")}</nav>`;
+}
+function bindNav() { app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => go(b.dataset.tab)); }
+
+function go(view, extra) { Object.assign(S, { view }, extra || {}); render(); }
+function render() {
+  window.scrollTo(0, 0);
+  document.body.dataset.view = S.view;
+  const V = { welcome: renderWelcome, login: renderLogin, signup: renderSignup, home: renderHome, quiz: renderQuiz, card: renderCard, account: renderAccount, edit: renderEdit };
+  if (S.view === "q") return renderQuestion(steps());
+  (V[S.view] || renderHome)();
+  if (S.toast) { const t = document.createElement("div"); t.className = "toast"; t.textContent = S.toast; app.appendChild(t); S.toast = ""; setTimeout(() => t.remove(), 2400); }
+}
+const shell = (inner, withNav = true) => { app.innerHTML = `<div class="screen ${withNav ? "has-nav" : ""}">${inner}</div>${withNav ? nav() : ""}`; if (withNav) bindNav(); };
+const fullName = () => [S.user.prenom, S.user.nom].filter(Boolean).join(" ") || "Ton nom";
+const avatar = (size = "lg") => `<div class="avatar ${size}"><span>${esc(((S.user.prenom || "?")[0] + (S.user.nom || "")[0] || "").toUpperCase())}</span></div>`;
+function age(d) { if (!d) return null; const b = new Date(d), n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return isNaN(a) ? null : a; }
+const frDate = d => { if (!d) return ""; const [y, m, j] = d.split("-"); return `${j}/${m}/${y}`; };
+
+/* ---------- Bienvenue, connexion, inscription ---------- */
 function renderWelcome() {
-  app.innerHTML = `
+  shell(`
     <div class="welcome">
-      <img class="logo" src="assets/logo.svg" alt="Rhizome" width="124" height="25">
+      ${LOGO}
       <h1 class="welcome-title">Développe ton Personal Branding</h1>
-      <div class="welcome-actions">
+      <div class="actions">
         <button class="btn" id="login">Se connecter</button>
-        <button class="btn ghost" id="signup">S'inscrire</button>
+        <button class="btn secondary" id="signup">S'inscrire</button>
       </div>
-    </div>`;
-  document.getElementById("login").onclick = () => go("home");
-  document.getElementById("signup").onclick = () => go("home");
+    </div>`, false);
+  document.getElementById("login").onclick = () => go("login");
+  document.getElementById("signup").onclick = () => go("signup");
 }
 
+const field = (id, label, type = "text", val = "", extra = "") =>
+  `<label class="field"><span class="sr">${label}</span><input id="${id}" type="${type}" placeholder="${label}" value="${esc(val || "")}" ${extra}></label>`;
+
+function renderLogin() {
+  shell(`
+    <div class="auth">
+      <button class="back" id="back" aria-label="Retour">${ICON('<path d="M15 5l-7 7 7 7"/>')}</button>
+      ${LOGO}
+      <form id="f" class="fields" novalidate>
+        ${field("email", "Adresse mail", "email", S.user.email, 'autocomplete="email" required')}
+        ${field("pwd", "Mot de passe", "password", "", 'autocomplete="current-password" required')}
+        <p class="err" id="err" role="alert"></p>
+        <button class="btn" type="submit">Se connecter</button>
+      </form>
+      <button class="link" id="toSignup">Pas encore de compte ? S'inscrire</button>
+    </div>`, false);
+  document.getElementById("back").onclick = () => go("welcome");
+  document.getElementById("toSignup").onclick = () => go("signup");
+  document.getElementById("f").onsubmit = e => {
+    e.preventDefault();
+    const em = document.getElementById("email").value.trim(), pw = document.getElementById("pwd").value;
+    if (!em || !pw) { document.getElementById("err").textContent = "Renseigne ton adresse mail et ton mot de passe."; return; }
+    if (!S.user.email) S.user.email = em;
+    save(); go("home");
+  };
+}
+
+function renderSignup() {
+  shell(`
+    <div class="auth">
+      <button class="back" id="back" aria-label="Retour">${ICON('<path d="M15 5l-7 7 7 7"/>')}</button>
+      ${LOGO}
+      <form id="f" class="fields" novalidate>
+        ${field("nom", "Nom", "text", S.user.nom, 'autocomplete="family-name"')}
+        ${field("prenom", "Prénom", "text", S.user.prenom, 'autocomplete="given-name"')}
+        <label class="field"><span class="lbl">Date de naissance</span><input id="naissance" type="date" value="${esc(S.user.naissance || "")}"></label>
+        ${field("email", "Adresse mail", "email", S.user.email, 'autocomplete="email"')}
+        ${field("pwd", "Mot de passe", "password", "", 'autocomplete="new-password"')}
+        ${field("pwd2", "Confirmer le mot de passe", "password", "", 'autocomplete="new-password"')}
+        <p class="err" id="err" role="alert"></p>
+        <button class="btn" type="submit">S'inscrire</button>
+      </form>
+    </div>`, false);
+  document.getElementById("back").onclick = () => go("welcome");
+  document.getElementById("f").onsubmit = e => {
+    e.preventDefault();
+    const v = id => document.getElementById(id).value.trim(), err = document.getElementById("err");
+    if (!v("nom") || !v("prenom") || !v("email") || !v("pwd")) { err.textContent = "Remplis ton nom, ton prénom, ton adresse mail et un mot de passe."; return; }
+    if (v("pwd") !== v("pwd2")) { err.textContent = "Les deux mots de passe ne sont pas identiques."; return; }
+    Object.assign(S.user, { nom: v("nom"), prenom: v("prenom"), naissance: v("naissance"), email: v("email") });
+    save(); go("quiz", { toast: "Compte créé. Commence par un questionnaire." });
+  };
+}
+
+/* ---------- Blocs de la marque (accueil et carte) ---------- */
+function brand() {
+  const a = S.answers, sc = scores(), t = tone(sc);
+  const skills = (a.C1 || []).slice(0, 3), quals = (a.C2 || []).map(q => q.toLowerCase());
+  return { a, sc, t, skills, quals, metier: a.C6 || S.user.metier || "" };
+}
+const empty = (txt, cat) => `<p class="empty">${txt}</p><button class="btn small" data-start="${cat}">Faire « ${esc(PARTS[cat])} »</button>`;
+
+function profileBlock() {
+  const { sc } = brand();
+  const ok = catDone("B");
+  return `<section class="box"><h2>Profil</h2>${ok ? Object.entries(AXES).map(([k, [l, r]]) => `
+    <div class="axis"><div class="lbl"><span>${l}</span><span>${r}</span></div>
+    <div class="track"><span class="dot" style="left:${((sc[k] + 8) / 16) * 100}%"></span></div></div>`).join("")
+    : empty("Ton profil apparaît quand le questionnaire Personnalité est terminé.", "B")}</section>`;
+}
+function toneBlock() {
+  const { t } = brand();
+  const [def, ex] = TONES[t.main].split(" Exemple : ");
+  return `<section class="box"><h2>Ton de communication</h2>${catDone("B") ? `
+    <p class="strong">${t.main}</p><p>${esc(def)}</p><p class="quote">${esc(ex || "")}</p><p class="muted">Nuance : ${t.second}</p>`
+    : empty("Ton ton se calcule à partir de ta personnalité.", "B")}</section>`;
+}
+function positionBlock() {
+  const { a, skills, quals, metier } = brand();
+  const ok = catDone("A") && catDone("C");
+  const clients = a.A1 === "Trouver des clients (freelance)" || a.A1 === "Les deux";
+  const cible = a.A3 && a.A3 !== "Je ne sais pas encore" ? a.A3.toLowerCase() : null;
+  return `<section class="box"><h2>Positionnement</h2>${ok ? `
+    <p>${esc(metier || "Ton métier")}.</p>
+    <p>${clients ? `J'aide ${esc(cible || "mes clients")} grâce à` : "J'ai des compétences en"} <b>${esc(skills.join(", "))}</b>.</p>
+    ${quals.length ? `<p><b>Mes atouts :</b> ${esc(quals.join(", "))}.</p>` : ""}
+    <button class="btn secondary small" id="copyPos">Copier</button>`
+    : empty("Ton positionnement se construit avec Cadrage et Compétences et valeurs.", catDone("A") ? "C" : "A")}</section>`;
+}
+function portfolioBlock() {
+  const recos = catDone("A") && catDone("C") ? plateformes(S.answers) : null;
+  return `<section class="box"><h2>Portfolio</h2>
+    <div class="row"><span class="k">URL site :</span><input class="mini" data-link="site" type="url" placeholder="https://mon_portfolio" value="${esc(S.links.site || "")}"></div>
+    <div class="row"><span class="k">Réseaux sociaux :</span><span class="ic">${INSTA}</span><input class="mini" data-link="insta" placeholder="mon_compte_instagram" value="${esc(S.links.insta || "")}"></div>
+    <div class="row"><span class="k">PDF :</span><label class="link file">${esc(S.links.pdf || "Importer")}<input type="file" accept="application/pdf" data-file="pdf" hidden></label></div>
+    ${recos ? `<p class="muted hint">Plateformes conseillées : ${recos.map(esc).join(", ")}.</p>` : ""}</section>`;
+}
+function cvBlock() {
+  return `<section class="box"><h2>CV</h2>
+    <div class="row"><span class="k">URL site :</span><input class="mini" data-link="cv" type="url" placeholder="https://mon_CV" value="${esc(S.links.cv || "")}"></div>
+    <div class="row"><span class="k">PDF :</span><label class="link file">${esc(S.links.cvpdf || "Importer")}<input type="file" accept="application/pdf" data-file="cvpdf" hidden></label></div></section>`;
+}
+function bindBlocks() {
+  app.querySelectorAll("[data-start]").forEach(b => b.onclick = () => startCat(b.dataset.start));
+  app.querySelectorAll("[data-link]").forEach(i => i.onchange = () => { S.links[i.dataset.link] = i.value.trim(); save(); });
+  app.querySelectorAll("[data-file]").forEach(i => i.onchange = () => { if (i.files[0]) { S.links[i.dataset.file] = i.files[0].name; save(); render(); } });
+  const cp = document.getElementById("copyPos");
+  if (cp) cp.onclick = () => { const t = cp.closest(".box").querySelectorAll("p"); const txt = [...t].map(p => p.textContent).join(" "); try { navigator.clipboard.writeText(txt); cp.textContent = "Copié"; } catch (e) {} };
+}
+
+/* ---------- Accueil ---------- */
 function renderHome() {
-  S.view = "home";
+  const cats = Object.keys(PARTS).map((c, i) => `<button class="pill ${i % 3 === 0 ? "pink" : "green"} ${catDone(c) ? "done" : ""}" data-start="${c}">${esc(PARTS[c])}${catDone(c) ? " ✓" : ""}</button>`).join("");
+  shell(`
+    <div class="hero">${avatar()}<p class="hello">Bonjour <em>${esc(S.user.prenom || "")}</em></p></div>
+    ${profileBlock()}${toneBlock()}${positionBlock()}${portfolioBlock()}${cvBlock()}
+    <h2 class="title">Questionnaires</h2>
+    <div class="pills">${cats}</div>`);
+  bindBlocks();
+}
+
+/* ---------- Questionnaires ---------- */
+function renderQuiz() {
   const cards = Object.keys(PARTS).map(c => {
-    const { done, total, pending } = catStats(c), pct = Math.round((done / total) * 100);
-    const status = done === 0 ? "Non commencé" : done === total ? "Terminé" : "En cours";
-    const action = done === 0 ? "Commencer" : done === total ? "Revoir" : "Continuer";
-    return `<button class="cat" data-c="${c}">
-      <div class="cat-top"><span class="cat-name">${esc(PARTS[c])}</span><span class="tag ${done === total ? "ok" : ""}">${status}</span></div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="small">${done}/${total} questions</div>
-      ${pending.length ? `<div class="small pending">1 question se débloque quand « ${pending[0].id === "C1" ? PARTS.A : PARTS.B} » est terminé</div>` : ""}</button>`;
+    const { done, total } = catStats(c), pct = Math.round((done / total) * 100);
+    const label = PARTS[c].replace(" et ", "<br>&amp;<br>");
+    return `<button class="qcard" data-start="${c}" style="--p:${Math.max(pct, 8)}%" aria-label="${esc(PARTS[c])}, ${done} sur ${total} questions">
+      <span class="qname">${label}</span><span class="qcount">${done}/${total}</span></button>`;
   }).join("");
-  const rest = incompleteCats().length;
-  app.innerHTML = `
-    <h1>Ton kit de <em>personal branding</em></h1>
-    <p>Commence par la catégorie de ton choix. Ton kit se débloque quand les 4 sont terminées.</p>
-    <div class="cats">${cards}</div>
-    <button class="btn" id="kit" ${rest ? "disabled" : ""}>${rest ? `Voir mon kit (encore ${rest} catégorie${rest > 1 ? "s" : ""})` : "Voir mon kit de marque"}</button>
-    <button class="link" id="reset">${S.confirmReset ? "Confirmer : tout effacer" : "Tout effacer"}</button>`;
-  app.querySelectorAll(".cat").forEach(b => b.onclick = () => { S.confirmReset = false; startCat(b.dataset.c); });
-  document.getElementById("kit").onclick = () => go("result");
-  document.getElementById("reset").onclick = () => {
-    if (!S.confirmReset) { S.confirmReset = true; return renderHome(); }
-    S.answers = {}; S.cache = {}; S.confirmReset = false; save(); renderHome();
+  const pend = Object.keys(PARTS).flatMap(c => catStats(c).pending.map(s => `« ${PARTS[c]} » : 1 question se débloque quand « ${s.id === "C1" ? PARTS.A : PARTS.B} » est terminé.`));
+  shell(`
+    <div class="top-logo">${LOGO}</div>
+    <h1 class="title underline">Questionnaires</h1>
+    <p class="muted">Fais-les dans l'ordre que tu veux. La couleur monte à mesure que tu avances.</p>
+    <div class="qgrid">${cards}</div>
+    ${pend.length ? `<p class="muted small-note">${pend.map(esc).join("<br>")}</p>` : ""}`);
+  bindBlocks();
+}
+
+/* ---------- Carte de marque ---------- */
+function identityBlock() {
+  const ag = age(S.user.naissance);
+  return `<section class="box id">
+    <p><b>${esc(fullName())}</b></p>
+    ${ag != null ? `<p><b>Âge :</b> ${ag} ans</p>` : ""}
+    ${S.user.naissance ? `<p><b>Date de naissance :</b> ${frDate(S.user.naissance)}</p>` : ""}
+    ${S.user.region ? `<p><b>Région :</b> ${esc(S.user.region)}</p>` : `<button class="link" id="addRegion">Ajouter ta région</button>`}
+  </section>`;
+}
+function visualBlock() {
+  if (!catDone("D") || !catDone("B")) return `<section class="box"><h2>Identité visuelle</h2>${empty("Ta palette et ta typo apparaissent avec Goûts visuels.", catDone("B") ? "D" : "B")}</section>`;
+  const sc = scores(), pal = palettes(sc), p = pal[S.answers.D2 != null ? S.answers.D2 : 0];
+  const f = FONT_OPTS[S.answers.D3 != null ? S.answers.D3 : fontIndex(sc)];
+  return `<section class="box"><h2>Identité visuelle</h2>
+    <div class="sw big">${p.map(c => `<span style="background:${c}"></span>`).join("")}</div>
+    <p class="muted">Fond, principale, secondaire, accent, texte</p>
+    <p style="font-family:${f.css};font-size:24px;margin:14px 0 4px">${esc(fullName())}</p>
+    <p class="muted">Titres : ${esc(f.names)}. Texte : Inter ou Open Sans.</p></section>`;
+}
+function jobsBlock() {
+  const list = S.jobs.map((j, i) => `<div class="job"><p class="strong">${esc(j.poste)}</p><p>${esc(j.ent)}${j.type ? " – " + esc(j.type) : ""}</p><p class="muted">${esc(j.dates || "")}</p><button class="link danger" data-deljob="${i}">Retirer</button></div>`).join("");
+  const form = S.editJob ? `<form id="jobf" class="fields tight">
+      ${field("jposte", "Nom du poste")}${field("jent", "Entreprise ou école")}${field("jtype", "Type de contrat (stage, CDI…)")}${field("jdates", "Dates (ex. sept. 2024 – juin 2025)")}
+      <button class="btn small" type="submit">Ajouter</button><button class="link" type="button" id="jcancel">Annuler</button></form>` : "";
+  return `<section class="box"><div class="box-head"><h2>Parcours professionnel</h2><button class="icon-btn" id="addJob" aria-label="Ajouter une expérience">${PLUS}</button></div>
+    ${list || (S.editJob ? "" : `<p class="empty">Ajoute tes stages, alternances et emplois.</p>`)}${form}</section>`;
+}
+function shareText() { const { t, metier } = brand(); return `${fullName()}${metier ? " – " + metier : ""}. Ton : ${t.main}.${S.links.site ? " " + S.links.site : ""}`; }
+async function share() {
+  const txt = shareText();
+  try { if (navigator.share) { await navigator.share({ title: "Ma carte de marque", text: txt }); return; } await navigator.clipboard.writeText(txt); S.toast = "Résumé de ta carte copié"; render(); }
+  catch (e) {}
+}
+function renderCard() {
+  shell(`
+    <div class="hero">${avatar()}<button class="icon-btn share" id="share" aria-label="Partager ma carte">${SHARE}</button></div>
+    ${identityBlock()}${profileBlock()}${toneBlock()}${positionBlock()}${visualBlock()}${portfolioBlock()}${jobsBlock()}`);
+  bindBlocks();
+  document.getElementById("share").onclick = share;
+  const ar = document.getElementById("addRegion"); if (ar) ar.onclick = () => go("edit");
+  document.getElementById("addJob").onclick = () => { S.editJob = true; render(); };
+  const jf = document.getElementById("jobf");
+  if (jf) {
+    document.getElementById("jcancel").onclick = () => { S.editJob = false; render(); };
+    jf.onsubmit = e => { e.preventDefault(); const v = id => document.getElementById(id).value.trim();
+      if (!v("jposte")) return; S.jobs.push({ poste: v("jposte"), ent: v("jent"), type: v("jtype"), dates: v("jdates") }); S.editJob = false; save(); render(); };
+  }
+  app.querySelectorAll("[data-deljob]").forEach(b => b.onclick = () => { S.jobs.splice(+b.dataset.deljob, 1); save(); render(); });
+}
+
+/* ---------- Compte ---------- */
+function completion() {
+  const items = [S.user.nom && S.user.prenom, S.user.naissance, S.user.region, ...Object.keys(PARTS).map(catDone), S.links.site || S.links.insta, S.jobs.length];
+  const pct = Math.round(items.filter(Boolean).length / items.length * 100);
+  const next = !catDone("C") ? "Termine « Compétences et valeurs » pour finaliser ta carte." : !catDone("B") ? "Termine « Personnalité » pour obtenir ton ton." : !catDone("D") ? "Termine « Goûts visuels » pour ta palette." : !S.jobs.length ? "Ajoute ton parcours professionnel sur ta carte." : !S.user.region ? "Ajoute ta région dans ton profil." : !(S.links.site || S.links.insta) ? "Ajoute ton site ou ton Instagram dans ton portfolio." : "Ta carte est complète.";
+  return { pct, next };
+}
+function renderAccount() {
+  const { pct, next } = completion();
+  const row = (label, act) => `<button class="lrow" data-act="${act}"><span>${label}</span>${CHEVRON}</button>`;
+  shell(`
+    <div class="hero">${avatar()}<h1 class="name">${esc(fullName())}</h1><p>${esc(S.answers.C6 || S.user.metier || "Ajoute ton métier")}</p>
+      <button class="btn secondary inline" id="edit">Modifier le profil</button></div>
+    <section class="box"><div class="box-head"><h2 class="sm">Profil complété</h2><b>${pct} %</b></div>
+      <div class="meter"><i style="width:${pct}%"></i></div><p class="muted">${esc(next)}</p></section>
+    <section class="box tint"><div class="cardrow"><div class="mini-card">${avatar("sm")}</div>
+      <div><p class="strong">Ma carte de marque</p><p class="muted">Aperçu, partage</p></div>
+      <button class="btn small" id="share">Partager</button></div></section>
+    <h2 class="title sm">Ma marque</h2>
+    <section class="box list">${row("Bio et présentation", "card")}${row("Valeurs et ton", "C")}${row("Mes compétences", "C")}${row("Liens : réseaux sociaux, site web", "home")}${row("Documents : CV, visuels", "home")}</section>
+    <h2 class="title sm">Paramètres</h2>
+    <section class="box list">${row("Informations personnelles", "edit")}${row("Recommencer les questionnaires", "reset")}${row("Se déconnecter", "logout")}</section>`);
+  document.getElementById("edit").onclick = () => go("edit");
+  document.getElementById("share").onclick = share;
+  app.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+    const a = b.dataset.act;
+    if (PARTS[a]) return startCat(a);
+    if (a === "reset") { if (b.dataset.armed) { S.answers = {}; S.cache = {}; save(); S.toast = "Réponses effacées"; return render(); } b.dataset.armed = 1; b.querySelector("span").textContent = "Confirmer : effacer toutes mes réponses"; return; }
+    if (a === "logout") return go("welcome");
+    go(a);
+  });
+}
+
+function renderEdit() {
+  shell(`
+    <div class="auth">
+      <button class="back" id="back" aria-label="Retour">${ICON('<path d="M15 5l-7 7 7 7"/>')}</button>
+      <h1 class="title">Modifier le profil</h1>
+      <form id="f" class="fields" novalidate>
+        ${field("prenom", "Prénom", "text", S.user.prenom)}${field("nom", "Nom", "text", S.user.nom)}
+        <label class="field"><span class="lbl">Date de naissance</span><input id="naissance" type="date" value="${esc(S.user.naissance || "")}"></label>
+        ${field("region", "Région", "text", S.user.region)}${field("metier", "Métier ou titre visé", "text", S.answers.C6 || S.user.metier)}${field("email", "Adresse mail", "email", S.user.email)}
+        <button class="btn" type="submit">Enregistrer</button>
+      </form>
+    </div>`, false);
+  document.getElementById("back").onclick = () => go("account");
+  document.getElementById("f").onsubmit = e => {
+    e.preventDefault(); const v = id => document.getElementById(id).value.trim();
+    Object.assign(S.user, { prenom: v("prenom"), nom: v("nom"), naissance: v("naissance"), region: v("region"), email: v("email"), metier: v("metier") });
+    if (v("metier")) S.answers.C6 = v("metier");
+    save(); go("account", { toast: "Profil enregistré" });
   };
 }
 
 function renderQuestion(L) {
   const cs = catSteps(S.cat, L), idx = S.qi, st = cs[idx];
-  if (!st || isLocked(st)) return go("home");
+  if (!st || isLocked(st)) return go("quiz");
   const cur = S.answers[st.id];
   const vis = cs.filter(s => !isLocked(s)), pos = vis.indexOf(st) + 1;
   const { done, total } = catStats(S.cat), pct = Math.round((done / total) * 100);
@@ -225,10 +467,10 @@ function renderQuestion(L) {
     <h2>${esc(st.q)}</h2>
     ${st.hint ? `<p class="small">${esc(st.hint)}</p>` : ""}
     ${body}
-    <button class="link" id="home">Retour à l'accueil</button>`;
+    <button class="link" id="home">Retour aux questionnaires</button>`;
 
   document.getElementById("back").onclick = goPrev;
-  document.getElementById("home").onclick = () => go("home");
+  document.getElementById("home").onclick = () => go("quiz");
 
   app.querySelectorAll(".opt").forEach(b => b.onclick = () => {
     const o = st.opts[+b.dataset.k];
@@ -256,80 +498,7 @@ function renderQuestion(L) {
   if (skip) skip.onclick = () => { S.answers[st.id] = ""; save(); goNext(); };
 }
 
-/* ---------- Résultat ---------- */
-function renderResult() {
-  const a = S.answers, sc = scores(), t = tone(sc), pal = palettes(sc);
-  const pIdx = a.D2 != null ? a.D2 : 0, p = pal[pIdx];
-  const fIdx = a.D3 != null ? a.D3 : fontIndex(sc), f = FONT_OPTS[fIdx];
-  const skills = (a.C1 || []).slice(0, 3);
-  const metier = a.C6 || "[ton métier]";
-  const clients = a.A1 === "Trouver des clients (freelance)" || a.A1 === "Les deux";
-  const cible = a.A3 && a.A3 !== "Je ne sais pas encore" ? a.A3.toLowerCase() : "[ta cible]";
-  const comp = skills.length ? skills.join(", ") : "[tes compétences]";
-  const quals = (a.C2 || []).map(q => q.toLowerCase()).join(", ");
-
-  const positionnement = clients
-    ? `${metier}. J'aide ${cible} grâce à ${comp}.${quals ? " Mes atouts : " + quals + "." : ""}`
-    : `${metier} en recherche d'opportunités (${cible}). Mes compétences : ${comp}.${quals ? " Mes atouts : " + quals + "." : ""}`;
-  const titreLI = `${metier}${skills.length ? " | " + skills.join(" · ") : ""}`;
-
-  const rythme = { "Moins d'1 h": "1 post toutes les 2 semaines", "1 à 2 h": "1 post par semaine", "3 à 5 h": "2 posts par semaine", "Plus de 5 h": "3 posts par semaine + temps d'échange" }[a.A6] || "1 post par semaine";
-  const reseaux = new Set(["LinkedIn"]);
-  if (["Création et design", "Culture et médias"].includes(a.A4) || a.A3 === "Particuliers") reseaux.add("Instagram");
-  if (a.A7 === "Parler face caméra") { reseaux.add("TikTok"); reseaux.add("YouTube"); }
-  const format = { "Écrire": "Posts texte et carrousels", "Parler face caméra": "Courtes vidéos", "Créer des visuels": "Visuels et carrousels", "Je ne sais pas": "Alterner texte et visuels pour tester" }[a.A7];
-
-  const axes = Object.entries(AXES).map(([k, [l, r]]) => `
-    <div class="axis"><div class="lbl"><span>${l}</span><span>${r}</span></div>
-    <div class="track"><span class="dot" style="left:${((sc[k] + 8) / 16) * 100}%"></span></div></div>`).join("");
-
-  app.innerHTML = `
-    <div class="top"><button class="back" id="back" aria-label="Retour"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-        <h1>Ton kit <em>de marque</em></h1>
-
-    <div class="card"><h3>Ton profil</h3>${axes}</div>
-
-    <div class="card"><h3>Ton de communication</h3>
-      <p class="big">${t.main}</p><p>${TONES[t.main]}</p>
-      <p class="small">Nuance : ${t.second}</p></div>
-
-    <div class="card"><h3>Palette</h3>
-      <div class="sw" style="height:48px">${p.map(c => `<span style="background:${c}"></span>`).join("")}</div>
-      <p class="small" style="margin-top:8px">Fond · principale · secondaire · accent · texte</p></div>
-
-    <div class="card"><h3>Typographie</h3>
-      <div style="font-family:${f.css};font-size:26px;margin-bottom:6px">Ton nom, ton métier</div>
-      <p class="small">Titres : ${f.names}. Texte : Inter ou Open Sans.</p></div>
-
-    <div class="card"><h3>Positionnement (brouillon)</h3><p id="pos">${esc(positionnement)}</p>
-      <button class="btn ghost" data-copy="pos">Copier</button></div>
-
-    <div class="card"><h3>Titre LinkedIn</h3><p id="tit">${esc(titreLI)}</p>
-      <button class="btn ghost" data-copy="tit">Copier</button></div>
-
-    <div class="card"><h3>Contenu</h3>
-      <div class="kit-line"><b>Thèmes</b> : ${esc((a.C1 || []).slice(0, 3).join(", ") || "à définir")}</div>
-      <div class="kit-line"><b>Rythme</b> : ${rythme}</div>
-      <div class="kit-line"><b>Format</b> : ${format}</div>
-      <div class="kit-line"><b>Réseaux</b> : ${[...reseaux].join(", ")}</div></div>
-
-    <div class="card"><h3>Plateforme pour ton portfolio</h3>
-      ${plateformes(a).map(x => `<div class="kit-line">${esc(x)}</div>`).join("")}
-      <p class="small" style="margin-top:8px">Selon ton budget, ton domaine et ton niveau.</p></div>
-
-    <div class="card"><h3>Étape suivante</h3>
-      <p class="small">Maquette : modèles de bannière, conseils photo, mise en relation avec un graphiste partenaire.</p>
-      <button class="btn ghost" disabled>Voir les graphistes (bientôt)</button></div>
-
-    <button class="btn" id="home">Retour à l'accueil</button>`;
-
-  document.getElementById("back").onclick = () => go("home");
-  document.getElementById("home").onclick = () => go("home");
-  app.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => {
-    const txt = document.getElementById(b.dataset.copy).textContent;
-    try { navigator.clipboard.writeText(txt); b.textContent = "Copié"; } catch (e) { b.textContent = "Copie impossible"; }
-  });
-}
 
 load();
+if (S.user.email) S.view = "home";
 render();
