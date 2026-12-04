@@ -130,7 +130,7 @@ function goPrev() { const k = stepIn(catSteps(S.cat), S.qi, -1); k < 0 ? go("hom
 function renderWelcome() {
   app.innerHTML = `
     <div class="welcome">
-      <p class="logo">Rhizome</p>
+      <img class="logo" src="assets/logo.svg" alt="Rhizome" width="124" height="25">
       <h1 class="welcome-title">Développe ton Personal Branding</h1>
       <div class="welcome-actions">
         <button class="btn" id="login">Se connecter</button>
